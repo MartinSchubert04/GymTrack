@@ -8,6 +8,7 @@ WebView, plus three plugins for what the WebView lacks. Same approach as Haze's 
 | Save the backup or the CSV | `<a download>` | `plugin-dialog` (Android's "save as") + `plugin-fs` |
 | Import a file | `<input type="file">` | `plugin-dialog` (Android's file picker, no type filter) + `plugin-fs` |
 | Rest timer notification | Web notification, only while the page is alive | `plugin-notification` scheduled for the end of the rest, as an exact alarm (`USE_EXACT_ALARM`): arrives on time with the phone locked or the app in the background. Skip cancels it; with the app on screen the in-app beep replaces it |
+| Updates | — | `Updater.kt` (in `gen/android`, exposed to the WebView as `window.GymTrackUpdater`): reads `latest-android.json` from the latest Release, downloads the APK, checks its sha256 and installs it with `PackageInstaller` (`REQUEST_INSTALL_PACKAGES`). `src/lib/updater.svelte.ts` drives it; Settings → App and a line on Home show it |
 | Offline | Service worker | Not needed: the files are inside the APK (the service worker isn't registered) |
 | Storage | The browser's IndexedDB | The WebView's IndexedDB, inside the app's data: clearing Chrome doesn't touch it |
 
@@ -65,7 +66,8 @@ weighs ~140 MB and Android kills the app for taking too long to start.
 
 - Every push to `main` and every PR: debug APK for arm64, kept 7 days as the run's artifact.
 - A `vX.Y.Z` tag: release APK signed with the keystore, uploaded to that version's Release as
-  `GymTrack-X.Y.Z-android.apk`. Without the keystore secrets it uploads the debug APK and warns.
+  `GymTrack-X.Y.Z-android.apk`, then `latest-android.json` (version, url, sha256) for the in-app
+  updater. Without the keystore secrets it uploads the debug APK, warns and skips the JSON.
 
 Caches: npm (`setup-node`), Gradle (`setup-java`), and Cargo's registry and `src-tauri/target`
 (`Swatinem/rust-cache`, saved only from `main`).

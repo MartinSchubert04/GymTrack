@@ -36,7 +36,6 @@ Ordered by how much they contribute versus how much they cost.
 | Sync between devices | Today the data lives only in that browser. Option: a small endpoint on the home server (like `Tracker/server`) that stores the backup JSON, with a token; last-write-wins per workout id |
 | Supersets | Group two entries and alternate them; the rest timer starts after the second |
 | Test the Strong and Hevy importers with real files | Written from the documented column names; the date formats vary by locale |
-| Updates inside the APK | Like Haze's `updater.rs`: check `latest-android.json` in the latest Release and offer to install. Needs the signed APK first |
 
 ## Decisions
 

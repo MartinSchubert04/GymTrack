@@ -19,3 +19,10 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+# Updater.kt: los metodos que ve el WebView (window.GymTrackUpdater) no se renombran ni se
+# borran al minificar, y el receptor del instalador sigue existiendo.
+-keepattributes JavascriptInterface
+-keepclassmembers class app.gymtrack.Updater {
+    @android.webkit.JavascriptInterface <methods>;
+}
+-keep class app.gymtrack.InstallResult

@@ -2,6 +2,7 @@ package app.gymtrack
 
 import android.graphics.Color
 import android.os.Bundle
+import android.webkit.WebView
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 
@@ -12,5 +13,11 @@ class MainActivity : TauriActivity() {
     val bars = SystemBarStyle.dark(Color.TRANSPARENT)
     enableEdgeToEdge(bars, bars)
     super.onCreate(savedInstanceState)
+  }
+
+  // Actualizaciones desde GitHub (Updater.kt): el WebView lo ve como window.GymTrackUpdater.
+  override fun onWebViewCreate(webView: WebView) {
+    super.onWebViewCreate(webView)
+    webView.addJavascriptInterface(Updater(this, webView), "GymTrackUpdater")
   }
 }

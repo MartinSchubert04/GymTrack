@@ -11,6 +11,7 @@ import { app } from "./lib/store.svelte";
 import { nav } from "./lib/nav.svelte";
 import { applyTheme, rest } from "./lib/ui.svelte";
 import { isApp } from "./lib/native";
+import { initUpdater } from "./lib/updater.svelte";
 
 await app.init();
 applyTheme(app.data.settings.theme);
@@ -21,6 +22,8 @@ if (app.data.active) {
 }
 
 mount(App, { target: document.getElementById("app")! });
+// En el APK: busca una version nueva unos segundos despues de abrir.
+setTimeout(() => initUpdater(), 4000);
 
 // Con el teclado abierto la pantalla se achica y lo fijo abajo (pestañas, descanso) tapa el
 // campo que se esta editando: mientras haya un campo con foco, base.css lo esconde.

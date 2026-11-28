@@ -3,7 +3,9 @@ name: Android
 # - En cada push a main y en cada PR: APK de debug para celulares (arm64), que queda como
 #   artefacto del run (Actions → el run → Artifacts) durante 7 dias.
 # - Al etiquetar vX.Y.Z: compila el APK de release firmado y lo sube al Release de esa
-#   version. Sin los secrets de la keystore (ver docs/android.md) sube el de debug, con aviso.
+#   version con latest-android.json, que es lo que consultan las apps instaladas para
+#   actualizarse. Sin los secrets de la keystore (ver docs/android.md) sube el de debug, con
+#   aviso y sin latest-android.json.
 #
 #     git tag v0.2.0
 #     git push origin v0.2.0
@@ -132,4 +134,16 @@ jobs:
             APK=$(find src-tauri/gen/android/app/build/outputs/apk -name '*-debug.apk' | head -1)
           fi
           cp "$APK" "GymTrack-$V-android.apk"
-          bash .github/scripts/release.sh "$V" "GymTrack-$V-android.apk"
+          ARCHIVOS="GymTrack-$V-android.apk"
+          # latest-android.json: lo que consulta la app instalada para actualizarse (Updater.kt).
+          # Solo con el APK firmado: uno de debug no se instala encima del firmado.
+          if [ "${{ steps.keystore.outputs.signed }}" = "true" ]; then
+            SHA=$(sha256sum "GymTrack-$V-android.apk" | cut -d' ' -f1)
+            URL="https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/GymTrack-$V-android.apk"
+            node -e '
+              const [version, url, sha256] = process.argv.slice(1);
+              require("fs").writeFileSync("latest-android.json", JSON.stringify({ version, url, sha256, pub_date: new Date().toISOString() }, null, 2));
+            ' "$V" "$URL" "$SHA"
+            ARCHIVOS="$ARCHIVOS latest-android.json"
+          fi
+          bash .github/scripts/release.sh "$V" $ARCHIVOS
