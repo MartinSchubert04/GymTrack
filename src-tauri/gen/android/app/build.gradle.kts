@@ -78,6 +78,11 @@ android {
     buildFeatures {
         buildConfig = true
     }
+    // Sin el lint de Android en los builds de release: baja sus herramientas de Maven Central
+    // en cada build del CI y un 429 (demasiadas solicitudes) tiraba el APK de la version.
+    lint {
+        checkReleaseBuilds = false
+    }
 }
 
 kotlin {
