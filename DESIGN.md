@@ -13,7 +13,7 @@ records) is the only loud thing.
 - **Density:** medium. Cards with 14–16 px padding, lists in cards with hairline separators.
 - **Voice:** literal. "Start workout", "Finish", "Replace exercise", "Rep records". No metaphors,
   no gym slang in labels.
-- **Four themes, one structure.** Colors, borders and backgrounds change; never the layout or the type.
+- **Five themes, one structure.** Colors, borders and backgrounds change; never the layout or the type.
 
 ## 2. Colors and roles
 
@@ -37,6 +37,7 @@ All colors are variables in `src/styles/themes.css`.
 | Haze | warm and cool haze over blue-gray | cream `#f9e2af` | Glass |
 | Warp | black with violet and cyan lights | violet, gradient button | Translucent panels |
 | Paper | `#f6f5f1` | teal `#0f766e` | Light, for bright gyms |
+| Neovim | `#0c0c0c` | light gray `#d0d0d0` | Ethereon's: neutral grays, everything in JetBrains Mono |
 
 The logo is the only fixed black and white: `public/icon.svg` (app icon) and `docs/logo.svg`
 (wordmark). Inside the app `components/Logo.svelte` draws it with `--text` and `--bg`.
@@ -79,10 +80,17 @@ Numbers in columns use `tabular-nums` (`.num`); big standalone numbers keep prop
 
 ## 5. Layout
 
-Phone: content up to 880 px wide with 16 px gutters, a bottom tab bar (Home, History, Train,
-Exercises, Body). Train is the center button; with a workout running it fills with the accent and
-shows the elapsed time. Sub-pages (exercise, workout, routine, settings) stack on top with a Back
-arrow and the phone's Back button.
+Phone: content up to 880 px wide with 16 px gutters, a bottom tab bar (Home, History, Exercises,
+Body). With a workout running, Home gets a dot. Sub-pages (the workout in progress, exercise,
+saved workout, settings) stack on top with a Back arrow and the phone's Back button.
+
+**Home is the main screen and stays simple.** Top: the workout in progress (Resume), this week in
+one line (workouts, sets, volume, week streak) and the day's body weight (field + Save). Below,
+the routine: one day under the other, **no cards**, each day separated by a full-width line. Each
+day is edited in place (`components/DayEditor.svelte`): the name is an input, every exercise has
+its sets, rep range, RIR and rest inline, plus replace (recommendations), move and remove; Add
+exercise, Delete day and Start. Nothing else goes on Home: the heatmap, weekly volume and records
+live at the top of History.
 
 From 900 px: a 220 px sidebar like Ethereon's (logo, the five sections, Settings at the bottom)
 and no tab bar.

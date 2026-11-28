@@ -1,5 +1,8 @@
 import "@fontsource-variable/inter";
 import "@fontsource-variable/geist-mono";
+import "@fontsource/jetbrains-mono/400.css";
+import "@fontsource/jetbrains-mono/600.css";
+import "@fontsource/jetbrains-mono/700.css";
 import "./styles/themes.css";
 import "./styles/base.css";
 import { mount } from "svelte";
@@ -13,7 +16,7 @@ await app.init();
 applyTheme(app.data.settings.theme);
 nav.init();
 if (app.data.active) {
-  nav.go("train");
+  nav.push({ name: "active" });
   rest.restore();
 }
 

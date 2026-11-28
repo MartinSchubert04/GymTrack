@@ -1,6 +1,8 @@
 <script lang="ts">
-  // Historial: entrenamientos por mes, con duracion, volumen, sets y records.
+  // Historial: el resumen (constancia, volumen por musculo, records) y los entrenamientos por
+  // mes, con duracion, volumen, sets y records.
   import { Clock, Dumbbell, Trophy, Search } from "@lucide/svelte";
+  import Overview from "../components/Overview.svelte";
   import { app } from "../lib/store.svelte";
   import { fw, unit } from "../lib/actions.svelte";
   import { compact, duration, monthYear, relDay } from "../lib/format";
@@ -38,6 +40,11 @@
     <h1 class="grow">History</h1>
     <span class="sub">{app.data.workouts.length} workouts</span>
   </div>
+
+  {#if app.data.workouts.length && !q}
+    <Overview />
+    <div class="section-title">Workouts</div>
+  {/if}
 
   {#if app.data.workouts.length}
     <label class="inbox search">

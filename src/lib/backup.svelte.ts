@@ -1,4 +1,4 @@
-// Exportar e importar los datos, desde Settings y desde el aviso de Home. Un solo boton de
+// Exportar e importar los datos, desde Settings. Un solo boton de
 // importar: reconoce la copia de GymTrack (JSON) o un CSV de Strong o Hevy.
 import { app } from "./store.svelte";
 import { backupName, importCsv, toCsv } from "./io";
@@ -19,7 +19,7 @@ async function save(name: string, text: string, type: string): Promise<boolean> 
   }
 }
 
-/** Copia completa en JSON. Anota la fecha para el aviso de Home. */
+/** Copia completa en JSON. Anota la fecha (Settings avisa si es vieja). */
 export async function exportBackup() {
   const when = Date.now();
   const data = { ...($state.snapshot(app.data) as Data), settings: { ...app.data.settings, lastBackup: when } };
@@ -81,11 +81,4 @@ export async function importData(csvUnit: Unit) {
 export function daysSinceBackup(): number | null {
   const t = app.data.settings.lastBackup;
   return t ? Math.floor((Date.now() - t) / DAY) : null;
-}
-
-/** El aviso de Home: hay algo que perder y la copia es vieja o no existe. */
-export function backupDue(): boolean {
-  if (app.data.workouts.length < 3) return false;
-  const d = daysSinceBackup();
-  return d == null || d >= 14;
 }

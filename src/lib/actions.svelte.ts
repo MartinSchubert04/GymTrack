@@ -82,7 +82,7 @@ export function routineFrom(wk: Workout): Routine {
   return {
     id: uid(),
     name: wk.name,
-    program: "My routines",
+    program: app.data.routines.at(-1)?.program ?? "My routine",
     items: wk.entries.map((e) => {
       const reps = working(e).map((s) => s.reps ?? 0);
       const lo = reps.length ? Math.min(...reps) : 8;

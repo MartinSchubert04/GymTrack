@@ -4,10 +4,10 @@
   import { Trash2 } from "@lucide/svelte";
   import LineChart from "../components/LineChart.svelte";
   import Seg from "../components/Seg.svelte";
-  import { app, uid } from "../lib/store.svelte";
+  import { app } from "../lib/store.svelte";
+  import { logBody } from "../lib/routines.svelte";
   import { fw, fwIn, toKg, unit } from "../lib/actions.svelte";
   import { dayKey, parseNum, toUnit, date } from "../lib/format";
-  import { toast } from "../lib/ui.svelte";
 
   const sorted = $derived([...app.data.body].sort((a, b) => a.date.localeCompare(b.date)));
   const last = $derived(sorted.at(-1));
@@ -35,13 +35,9 @@
 
   function add() {
     const v = parseNum(String(value));
-    if (!v || v <= 0) return;
-    const kg = toKg(v);
-    const existing = app.data.body.find((b) => b.date === day);
-    if (existing) existing.weight = kg;
-    else app.data.body.push({ id: uid(), date: day, weight: kg });
-    toast(`Logged ${fw(kg)} ${unit()}`, "ok");
+    if (v && v > 0) logBody(toKg(v), day);
   }
+
 </script>
 
 <div class="page">

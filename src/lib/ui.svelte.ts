@@ -191,6 +191,7 @@ export const THEMES: { id: Theme; label: string; swatch: string }[] = [
   { id: "haze", label: "Haze", swatch: "#f9e2af" },
   { id: "warp", label: "Warp", swatch: "#a78bfa" },
   { id: "paper", label: "Paper", swatch: "#0f766e" },
+  { id: "neovim", label: "Neovim", swatch: "#d0d0d0" },
 ];
 
 export function applyTheme(t: Theme) {

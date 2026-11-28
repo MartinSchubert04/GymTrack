@@ -39,15 +39,15 @@
       note: "",
       entries: wk.entries.map((e) => newEntry(e.exerciseId, e.target, working(e).length || e.sets.length)),
     };
-    nav.go("train");
+    nav.push({ name: "active" });
   }
 
   function saveRoutine() {
     if (!wk) return;
     const r = routineFrom(wk);
     app.data.routines.push(r);
-    toast(`Routine "${r.name}" saved`, "ok");
-    nav.push({ name: "routine", id: r.id });
+    toast(`"${r.name}" added to your routine`, "ok");
+    nav.go("home");
   }
 
   const kindLabel = (k: string, n: number) => (k === "warmup" ? "W" : k === "drop" ? "D" : k === "failure" ? "F" : String(n));

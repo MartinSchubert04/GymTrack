@@ -68,7 +68,9 @@ src/lib/            logic without UI
   format.ts         units, numbers, dates
   nav.svelte.ts     tabs, page stack and the phone's Back button
   ui.svelte.ts      toasts, confirm, rest timer, themes, motion
-src/components/     reusable pieces (Sheet, Seg, Switch, charts, pickers, the set logger)
+src/lib/routines.svelte.ts  the routine on Home (days, next day, start), body weight of the day
+src/components/     reusable pieces (Sheet, Seg, Switch, charts, pickers, the set logger,
+                    DayEditor for a routine day, Overview for the top of History)
 src/views/          one per screen
 src/styles/         themes.css (variables per theme) and base.css (shared pieces)
 src/lib/native.ts   browser vs APK: saving files, the rest notification

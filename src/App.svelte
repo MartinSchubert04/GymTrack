@@ -1,14 +1,13 @@
 <script lang="ts">
   // Esqueleto: barra de pestañas abajo en el celular, barra lateral en pantallas anchas
   // (como Ethereon). La vista actual sale de lib/nav.
-  import { House, History as HistoryIcon, Dumbbell, ListChecks, Scale, Settings as SettingsIcon } from "@lucide/svelte";
+  import { House, History as HistoryIcon, ListChecks, Scale, Settings as SettingsIcon } from "@lucide/svelte";
   import Home from "./views/Home.svelte";
   import History from "./views/History.svelte";
-  import Train from "./views/Train.svelte";
   import Exercises from "./views/Exercises.svelte";
   import ExerciseView from "./views/ExerciseView.svelte";
   import WorkoutView from "./views/WorkoutView.svelte";
-  import RoutineView from "./views/RoutineView.svelte";
+  import Active from "./views/Active.svelte";
   import Body from "./views/Body.svelte";
   import Settings from "./views/Settings.svelte";
   import RestBar from "./components/RestBar.svelte";
@@ -23,7 +22,6 @@
   const TABS: { id: Tab; label: string; icon: typeof House }[] = [
     { id: "home", label: "Home", icon: House },
     { id: "history", label: "History", icon: HistoryIcon },
-    { id: "train", label: "Train", icon: Dumbbell },
     { id: "exercises", label: "Exercises", icon: ListChecks },
     { id: "body", label: "Body", icon: Scale },
   ];
@@ -46,7 +44,7 @@
       <button class="nav-item" class:on={nav.tab === t.id} onclick={() => nav.go(t.id)}>
         <t.icon size={18} />
         <span class="grow">{t.label}</span>
-        {#if t.id === "train" && app.data.active}<span class="live num">{clock((now - app.data.active.start) / 1000)}</span>{/if}
+        {#if t.id === "home" && app.data.active}<span class="live num">{clock((now - app.data.active.start) / 1000)}</span>{/if}
       </button>
     {/each}
     <span class="grow"></span>
@@ -60,13 +58,12 @@
       <div class="view">
         {#if v.name === "home"}<Home />
         {:else if v.name === "history"}<History />
-        {:else if v.name === "train"}<Train />
         {:else if v.name === "exercises"}<Exercises />
         {:else if v.name === "body"}<Body />
         {:else if v.name === "settings"}<Settings />
         {:else if v.name === "exercise"}<ExerciseView id={v.id} />
         {:else if v.name === "workout"}<WorkoutView id={v.id} />
-        {:else if v.name === "routine"}<RoutineView id={v.id} />
+        {:else if v.name === "active"}<Active />
         {/if}
       </div>
     {/key}
@@ -74,14 +71,12 @@
 
   <nav class="tabs">
     {#each TABS as t}
-      <button class="tab" class:on={nav.tab === t.id} class:train={t.id === "train"} onclick={() => nav.go(t.id)} aria-label={t.label}>
-        {#if t.id === "train"}
-          <span class="fab" class:live={!!app.data.active}><t.icon size={22} /></span>
-          <span class="tl">{app.data.active ? clock((now - app.data.active.start) / 1000) : t.label}</span>
-        {:else}
+      <button class="tab" class:on={nav.tab === t.id} onclick={() => nav.go(t.id)} aria-label={t.label}>
+        <span class="ico">
           <t.icon size={21} />
-          <span class="tl">{t.label}</span>
-        {/if}
+          {#if t.id === "home" && app.data.active}<span class="live-dot"></span>{/if}
+        </span>
+        <span class="tl">{t.label}</span>
       </button>
     {/each}
   </nav>
@@ -120,7 +115,7 @@
     bottom: 0;
     z-index: 30;
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
     background: color-mix(in srgb, var(--sidebar) 86%, transparent);
     backdrop-filter: blur(20px) saturate(150%);
@@ -147,27 +142,20 @@
   .tab.on :global(svg) {
     transform: translateY(-1px) scale(1.06);
   }
-  .tab.train {
-    padding-top: 0;
-  }
-  .fab {
+  .ico {
+    position: relative;
     display: grid;
-    place-items: center;
-    width: 46px;
-    height: 34px;
-    border-radius: 12px;
-    background: var(--panel-2);
-    color: var(--text-2);
-    transition: background 0.2s, color 0.2s;
   }
-  .tab.on .fab,
-  .fab.live {
-    background: var(--primary-bg);
-    color: var(--accent-ink);
-    box-shadow: 0 6px 18px -8px var(--accent);
-  }
-  .tab.on.train :global(svg) {
-    transform: none;
+  /* Entrenamiento en curso: punto sobre Home. */
+  .live-dot {
+    position: absolute;
+    top: -2px;
+    right: -5px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 2px var(--sidebar);
   }
   .tl {
     font-variant-numeric: tabular-nums;

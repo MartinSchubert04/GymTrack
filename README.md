@@ -28,10 +28,12 @@ stays on the device.
   picks the following day of the program. The app starts empty: no sample data or routines.
 - **Rest timer:** starts when you check a set; vibrates, beeps and notifies (in the APK the
   notification arrives with the phone locked).
-- **Home:** this week vs last week, week streak, a heatmap, weekly sets per muscle against the
-  10–20 range and recent records.
+- **Home, simple:** this week in one line, the day's body weight, and your routine day by day,
+  edited right there (names, exercises, sets, reps, RIR, rest) with a Start button per day.
+- **History:** a heatmap, weekly sets per muscle against the 10–20 range, recent records, and
+  every workout.
 - **Body weight** with the 7-day average.
-- **Plate calculator**, kg or lb, four themes (Default, Haze, Warp, Paper).
+- **Plate calculator**, kg or lb, five themes (Default, Haze, Warp, Paper, Neovim).
 - **Your data:** JSON backup and restore, CSV export, and import from **Strong** and **Hevy**.
 
 ## Install

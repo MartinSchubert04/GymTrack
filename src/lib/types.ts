@@ -112,7 +112,7 @@ export interface BodyEntry {
 }
 
 export type Unit = "kg" | "lb";
-export type Theme = "default" | "haze" | "warp" | "paper";
+export type Theme = "default" | "haze" | "warp" | "paper" | "neovim";
 export type Formula = "epley" | "brzycki";
 
 export interface Settings {
