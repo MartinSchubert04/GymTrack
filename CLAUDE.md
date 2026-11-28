@@ -1,0 +1,105 @@
+# CLAUDE.md
+
+GymTrack: a workout log for the phone, with a progress chart per exercise, records, a suggested load
+for the next session and exercise recommendations. An installable PWA (Svelte 5 + Vite), offline and
+local-first: the data lives in the browser's IndexedDB.
+
+## Where each decision lives
+
+| Question | File |
+|---|---|
+| What the app does and how to run it | `README.md` |
+| Stages, what's missing, discarded alternatives | `docs/PLAN.md` |
+| How the interface should look | `DESIGN.md` |
+| What each module does | header comment of each file in `src/lib/` and `src/components/` |
+
+## Commands
+
+```powershell
+npm run dev      # the app with live reload, also reachable from the LAN (phone, emulator)
+npm run check    # svelte-check
+npm run build    # production build in dist/ (with the service worker)
+npm run preview  # serve dist/ to test the offline mode
+```
+
+Before calling a change done: `npm run check` with no errors or warnings, `npm run build` passes,
+and the change was looked at on a phone-sized screen (the Android emulator, see "Testing on the
+emulator").
+
+## Versions: commit, tag and push
+
+Every finished fix or feature (check and build green) gets published without waiting to be asked:
+bump the version, commit, tag, and push `main` and the tag.
+
+- **Which number goes up** (semver, `MAJOR.MINOR.PATCH`):
+  - `x.y.Z` (patch): fixes and small tweaks to something that already existed (a text, a width,
+    a bug).
+  - `x.Y.0` (minor): something new that can be used (an option, a chart, a screen), without
+    breaking anything.
+  - `X.0.0` (major): breaks something that already exists (the stored data format without a
+    migration in `store.svelte.ts` `normalize`, the backup format, removing a feature). Ask before
+    bumping it.
+- **Where the version lives** (both the same): `package.json` and the `gymtrack` entries in
+  `package-lock.json` (careful with blind replacing: dependencies may have the same number).
+- **Commit**: `vX.Y.Z: <summary>` and in the body one line per change, in Spanish, ending
+  with the version (see `git log`). Tag `vX.Y.Z` on that commit.
+- Changes that are neither a fix nor a feature (docs, this file) are committed and pushed without a tag.
+
+## Structure
+
+```
+src/lib/            logic without UI
+  types.ts          data model (weights always in kg)
+  store.svelte.ts   app state, autosave to IndexedDB, normalize() for old or imported data
+  db.ts             IndexedDB (one document), persistent storage
+  library.ts        exercise library (with movement pattern) and starter routines
+  stats.ts          e1RM, sessions, records, rep maxes, weekly volume, load suggestion,
+                    similar exercises
+  actions.svelte.ts start / finish a workout, new sets and entries, unit helpers
+  io.ts             JSON backup, CSV export, Strong and Hevy CSV import
+  demo.ts           sample data (16 weeks of Upper / Lower)
+  format.ts         units, numbers, dates
+  nav.svelte.ts     tabs, page stack and the phone's Back button
+  ui.svelte.ts      toasts, confirm, rest timer, themes, motion
+src/components/     reusable pieces (Sheet, Seg, Switch, charts, pickers, the set logger)
+src/views/          one per screen
+src/styles/         themes.css (variables per theme) and base.css (shared pieces)
+src/sw.js           service worker template (vite.config.ts fills the file list)
+public/             manifest and icons
+```
+
+## Project rules
+
+- **Weights are stored in kg.** The unit setting only changes what is shown and typed
+  (`fw`, `fwIn`, `toKg` in `actions.svelte.ts`). Never store a value in lb.
+- **The data never leaves the device** unless the person exports it. No analytics, no network
+  calls besides loading the app.
+- **Old data must keep loading.** A new field gets a default in `normalize()`; a breaking change to
+  the format is a major version with a migration.
+- **Themes only through variables.** Colors live in `src/styles/themes.css`; components have no
+  hardcoded colors. A new theme = one block there + one line in `THEMES` in `src/lib/ui.svelte.ts`.
+- **Clean components.** Logic and calculations go in `src/lib/` (testable, no DOM); components
+  render and call it. Shared styles go in `base.css`, not copied between components. No dead code,
+  no commented-out code, no unused props or imports (`npm run check` must stay at zero warnings).
+- **Every file starts with a comment** saying what it does and why, in Spanish.
+- **Exercise names are in English**, also custom ones and the ones recommended; the person can
+  rename them. Recommendations come from `similar()` in `stats.ts` (same movement pattern =
+  variant, same main muscle = alternative).
+- **Phone first.** Touch targets of at least 36 px, numeric keyboards (`inputmode`) on number
+  fields, every sheet closes with the phone's Back button (`nav.layer`).
+- Docs in English; code comments and commit bodies in Spanish; interface text in English,
+  literal (see `DESIGN.md`).
+
+## Testing on the emulator
+
+The AVD is `Medium_Phone` (Android SDK in `%LOCALAPPDATA%\Android\Sdk`).
+
+```powershell
+& "$env:LOCALAPPDATA\Android\Sdk\emulator\emulator.exe" -avd Medium_Phone
+npm run dev
+& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" reverse tcp:5173 tcp:5173
+```
+
+Then open `http://localhost:5173` in Chrome on the emulator (through `adb reverse` it counts as
+localhost, so the service worker and notifications work). Screenshots:
+`adb exec-out screencap -p > shot.png`.

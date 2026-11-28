@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 300">
+  <g transform="translate(20 20) scale(0.5078)">
+    <rect width="512" height="512" rx="112" fill="#0a0a0a"/>
+    <g fill="#fafafa">
+      <rect x="172" y="240" width="168" height="32" rx="10"/>
+      <rect x="128" y="160" width="48" height="192" rx="18"/>
+      <rect x="336" y="160" width="48" height="192" rx="18"/>
+      <rect x="86" y="198" width="36" height="116" rx="14"/>
+      <rect x="390" y="198" width="36" height="116" rx="14"/>
+      <rect x="62" y="238" width="30" height="36" rx="9"/>
+      <rect x="420" y="238" width="30" height="36" rx="9"/>
+    </g>
+  </g>
+  <text x="330" y="196" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="150" font-weight="700" letter-spacing="-6" fill="#0a0a0a">GymTrack</text>
+</svg>
