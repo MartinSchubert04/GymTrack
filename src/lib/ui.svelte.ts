@@ -39,6 +39,12 @@ export function toast(text: string, kind: ToastKind = "info", ms = 2600, busy = 
   return id;
 }
 
+/** Saca un aviso (deslizandolo al costado). */
+export function dismiss(id: number) {
+  const i = toasts.findIndex((t) => t.id === id);
+  if (i >= 0) toasts.splice(i, 1);
+}
+
 /** Cambia el texto de un aviso ocupado sin cerrarlo ("Downloading… 42%"). */
 export function busyToast(id: number, text: string) {
   const t = toasts.find((x) => x.id === id);

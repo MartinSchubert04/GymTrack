@@ -119,7 +119,7 @@ and no tab bar.
 | Buttons | sink when pressed; the primary has a shine on hover |
 | Checking a set | the check pops in |
 | Plates in the calculator | pop in one by one |
-| Toasts | drop in from the top and rearrange (flip) |
+| Toasts | rise from the bottom, above the tab bar (and the rest bar), rearrange (flip); swipe left or right to dismiss |
 
 Everything lasts 0 with "reduce animations".
 
