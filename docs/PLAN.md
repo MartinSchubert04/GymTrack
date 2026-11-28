@@ -23,7 +23,7 @@ Android emulator.
 | 4 | Recommendations | Similar exercises (variants by movement pattern, alternatives by main muscle) in the exercise page, in "Replace exercise" and in the picker; "Worth adding" on Home for muscles under the weekly target | Emulator | Done |
 | 5 | Home and body | Week stats, streak, heatmap, weekly sets per muscle with target band, recent records; body weight with 7-day average | Emulator | Done |
 | 6 | Data | JSON backup and restore, CSV export, Strong and Hevy CSV import, sample data | Import a real Strong and Hevy export | Code done; still needs testing with real exports |
-| 8 | Android APK | Tauri 2 mobile wrapping the same UI; native save dialog, scheduled rest notification, black adaptive icon; `android.yml` with npm, Gradle and Cargo caches: debug APK per push, signed APK in the Release per tag | APK installed on the emulator; CI run | Done. The keystore secrets are still missing (see docs/android.md): until then tags publish the debug APK |
+| 8 | Android APK | Tauri 2 mobile wrapping the same UI; native save dialog, scheduled rest notification, black adaptive icon; `android.yml` with npm, Gradle and Cargo caches: debug APK per push, signed APK in the Release per tag | APK installed on the emulator; CI run | Done. Signed from v1.0.1 (keystore secrets loaded; the keystore is kept outside the repo on the dev PC) |
 | 7 | PWA | Manifest, icons, service worker with the build's files and `public/`, offline | `npm run preview` on the emulator, then the server stopped and the page reloaded: app, manifest and icons come from the cache | Done |
 
 ### Pending
@@ -32,7 +32,6 @@ Ordered by how much they contribute versus how much they cost.
 
 | What | Notes |
 |---|---|
-| Signing keystore | Create it once and load the four secrets (docs/android.md). Without it each Release carries a debug APK, and installing a new one means uninstalling the old one |
 | Hosting the web version | GitHub Pages from a workflow (the app is static; `base: "./"` already allows a subpath). Only needed for iPhone or for using it without the APK |
 | Sync between devices | Today the data lives only in that browser. Option: a small endpoint on the home server (like `Tracker/server`) that stores the backup JSON, with a token; last-write-wins per workout id |
 | Supersets | Group two entries and alternate them; the rest timer starts after the second |

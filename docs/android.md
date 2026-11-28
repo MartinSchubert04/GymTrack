@@ -87,6 +87,8 @@ certutil -encode gymtrack.jks gymtrack.b64   # then remove the BEGIN/END lines
 | `ANDROID_KEY_ALIAS` | `gymtrack` |
 | `ANDROID_KEY_PASSWORD` | the key's password (can be omitted if it's the same) |
 
-Keep `gymtrack.jks` in two places outside the repo (`*.jks` is ignored). For a release APK
+The secrets are loaded and the keystore is kept outside the repo on the dev PC (SHA-256 of the
+certificate: `3A:C0:07:2A:7D:63:06:64:3C:69:EA:C7:E4:41:06:26:CB:56:F1:EE:00:61:9B:A6:82:D6:5A:13:3B:27:45:0F`).
+Keep a second copy somewhere else (`*.jks` is ignored by git). For a release APK
 signed on the PC, create `src-tauri/gen/android/keystore.properties` with `storeFile`,
 `storePassword`, `keyAlias` and `keyPassword`.
