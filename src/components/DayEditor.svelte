@@ -1,9 +1,11 @@
 <script lang="ts">
-  // Un dia de la rutina, editable en el lugar (en Home, sin entrar a otra pantalla): nombre,
-  // ejercicios con sets, rango de reps, RIR y descanso, agregar, reemplazar (con las
-  // recomendaciones), mover y borrar. Start empieza el entrenamiento de ese dia.
+  // Un dia de la rutina, editable en el lugar (en Home, sin entrar a otra pantalla): nombre
+  // (tocarlo para cambiarlo), ejercicios con sets, rango de reps, RIR y descanso, agregar (+),
+  // reemplazar (con las recomendaciones), mover y borrar. Start empieza el entrenamiento de ese
+  // dia. Mantener apretado el dia vibra y muestra el tacho para borrarlo.
   import { ArrowDown, ArrowUp, Play, Plus, Repeat, Trash2 } from "@lucide/svelte";
   import ExercisePicker from "./ExercisePicker.svelte";
+  import EquipIcon from "./EquipIcon.svelte";
   import { app } from "../lib/store.svelte";
   import { clock, relDay } from "../lib/format";
   import { begin, move, newItem } from "../lib/routines.svelte";
@@ -19,6 +21,57 @@
   const RESTS = [45, 60, 75, 90, 120, 150, 180, 210, 240, 300];
   const int = (v: string, min = 0) => Math.max(min, Math.round(+v || 0));
 
+  // ---- nombre: texto que se vuelve campo al tocarlo ----
+  let editing = $state(false);
+  function focusOnMount(el: HTMLInputElement) {
+    el.focus();
+    el.select();
+  }
+
+  // ---- mantener apretado: vibra y aparece el tacho ----
+  let armed = $state(false);
+  let hold: ReturnType<typeof setTimeout> | undefined;
+  let start: { x: number; y: number } | null = null;
+  let swallowClick = false;
+  function down(e: PointerEvent) {
+    if ((e.target as HTMLElement).closest("input, select")) return;
+    start = { x: e.clientX, y: e.clientY };
+    clearTimeout(hold);
+    hold = setTimeout(() => {
+      armed = true;
+      swallowClick = true;
+      navigator.vibrate?.(40);
+    }, 550);
+  }
+  function moved(e: PointerEvent) {
+    if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10) cancelHold();
+  }
+  function cancelHold() {
+    clearTimeout(hold);
+    start = null;
+  }
+  // El toque que termina el "mantener" no abre nada; cualquier otro toque fuera del tacho lo esconde.
+  function click(e: MouseEvent) {
+    if (swallowClick) {
+      swallowClick = false;
+      e.stopPropagation();
+      e.preventDefault();
+      return;
+    }
+    if (armed && !(e.target as HTMLElement).closest(".trash")) armed = false;
+  }
+  $effect(() => {
+    if (!armed) return;
+    const off = (e: Event) => {
+      if (!(e.target as HTMLElement).closest(".trash")) armed = false;
+    };
+    const t = setTimeout(() => addEventListener("pointerdown", off), 0);
+    return () => {
+      clearTimeout(t);
+      removeEventListener("pointerdown", off);
+    };
+  });
+
   async function removeDay() {
     if (
       day.items.length &&
@@ -29,12 +82,41 @@
   }
 </script>
 
-<section class="day">
+<section
+  class="day"
+  role="presentation"
+  class:armed
+  onpointerdown={down}
+  onpointermove={moved}
+  onpointerup={cancelHold}
+  onpointercancel={cancelHold}
+  onclickcapture={click}
+  oncontextmenu={(e) => e.preventDefault()}
+>
   <header class="row">
-    <input class="dname grow" bind:value={day.name} aria-label="Day name" enterkeyhint="done" />
-    <button class="btn sm {next ? 'primary' : ''}" disabled={!day.items.length} onclick={() => begin(day)}>
-      <Play size={14} /> Start
-    </button>
+    {#if editing}
+      <input
+        class="dname grow"
+        bind:value={day.name}
+        aria-label="Day name"
+        enterkeyhint="done"
+        use:focusOnMount
+        onblur={() => {
+          day.name = day.name.trim() || "Day";
+          editing = false;
+        }}
+        onkeydown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+      />
+    {:else}
+      <button class="dname grow ellipsis" onclick={() => (editing = true)}>{day.name}</button>
+    {/if}
+    {#if armed}
+      <button class="btn sm trash pop-in" aria-label="Delete {day.name}" onclick={removeDay}><Trash2 size={16} /></button>
+    {:else}
+      <button class="btn sm {next ? 'primary' : ''}" disabled={!day.items.length} onclick={() => begin(day)}>
+        <Play size={14} /> Start
+      </button>
+    {/if}
   </header>
   <div class="meta">
     {#if next}<span class="up">Up next</span> ·{/if}
@@ -44,6 +126,7 @@
   {#each day.items as it, i (it.id)}
     <div class="ex">
       <div class="row">
+        <EquipIcon equipment={app.exercise(it.exerciseId).equipment} />
         <button class="exname grow ellipsis" onclick={() => nav.push({ name: "exercise", id: it.exerciseId })}>
           {app.exercise(it.exerciseId).name}
         </button>
@@ -92,10 +175,8 @@
     </div>
   {/each}
 
-  <div class="row foot">
-    <button class="btn ghost sm add" onclick={() => (adding = true)}><Plus size={15} /> Add exercise</button>
-    <span class="grow"></span>
-    <button class="btn ghost sm remove" onclick={removeDay}><Trash2 size={14} /> Delete day</button>
+  <div class="foot">
+    <button class="icon-btn add" aria-label="Add exercise" onclick={() => (adding = true)}><Plus size={20} /></button>
   </div>
 </section>
 
@@ -123,25 +204,52 @@
 {/if}
 
 <style>
+  /* Separacion entre dias bien marcada: es lo que se busca de un vistazo. */
   .day {
-    padding: 18px 0 10px;
-    border-top: 1px solid var(--line-strong);
+    padding: 20px 0 12px;
+    margin-top: 6px;
+    border-top: 3px solid color-mix(in srgb, var(--text) 35%, transparent);
+  }
+  .day {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
   }
   .dname {
     font-size: 20px;
     font-weight: 680;
     letter-spacing: -0.02em;
     height: 40px;
-    padding: 0 6px;
-    margin-left: -6px;
+    padding: 0;
+    text-align: left;
     background: none;
+    border: 0;
+    min-width: 0;
+  }
+  input.dname {
+    user-select: text;
+    -webkit-user-select: text;
+    border-radius: 0;
+    border-bottom: 1px solid var(--line-strong);
+  }
+  /* Mantener apretado: el dia tiembla un poco y el tacho reemplaza a Start. */
+  .armed header {
+    animation: wiggle 0.3s ease;
+  }
+  @keyframes wiggle {
+    25% {
+      transform: translateX(-3px);
+    }
+    75% {
+      transform: translateX(3px);
+    }
+  }
+  .trash {
+    color: #fff;
+    background: var(--danger);
     border-color: transparent;
-  }
-  .dname:hover {
-    border-color: var(--line);
-  }
-  .dname:focus-visible {
-    background: var(--panel-2);
+    width: 44px;
+    padding: 0;
   }
   .meta {
     font-size: 12.5px;
@@ -159,6 +267,9 @@
   .ex .row {
     gap: 2px;
   }
+  .ex .row > :global(.eq) {
+    margin-right: 6px;
+  }
   .exname {
     text-align: left;
     font-weight: 580;
@@ -174,8 +285,7 @@
   .icon-btn:disabled {
     opacity: 0.3;
   }
-  .del:hover,
-  .remove {
+  .del:hover {
     color: var(--danger);
   }
   .params {
@@ -218,7 +328,10 @@
     margin-top: 6px;
   }
   .add {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 1px solid var(--line-strong);
     color: var(--accent);
-    padding-left: 0;
   }
 </style>

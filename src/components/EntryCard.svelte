@@ -7,6 +7,7 @@
   import { fw, fwIn, newSet, toKg, unit } from "../lib/actions.svelte";
   import { clock, parseNum } from "../lib/format";
   import { previous, prOf, suggest, type Best } from "../lib/stats";
+  import EquipIcon from "./EquipIcon.svelte";
   import { rest, toast, expand } from "../lib/ui.svelte";
   import { nav } from "../lib/nav.svelte";
   import type { Entry, SetKind, Workout } from "../lib/types";
@@ -148,6 +149,7 @@
 
 <section class="entry card">
   <header class="row">
+    <EquipIcon equipment={ex.equipment} />
     <button class="title grow" onclick={() => nav.push({ name: "exercise", id: ex.id })}>
       <span class="ellipsis">{ex.name}</span>
     </button>
@@ -269,7 +271,7 @@
   }
   header {
     padding: 0 4px 0 10px;
-    gap: 2px;
+    gap: 8px;
   }
   .title {
     text-align: left;

@@ -85,11 +85,12 @@ textarea {
   resize: vertical;
   min-height: 70px;
 }
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+/* Al tocar un campo no se resalta (ni borde de color ni halo): alcanza con el cursor y el
+   teclado. */
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
 }
 select {
   appearance: none;
@@ -103,7 +104,7 @@ select option {
   background: var(--panel);
   color: var(--text);
 }
-:focus-visible {
+:focus-visible:not(input, select, textarea) {
   outline: 2px solid color-mix(in srgb, var(--accent) 70%, transparent);
   outline-offset: 2px;
 }
@@ -131,8 +132,6 @@ select option {
   padding-right: 0;
 }
 .inbox:focus-within {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
   color: var(--text-2);
 }
 

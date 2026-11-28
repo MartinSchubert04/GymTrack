@@ -87,9 +87,6 @@
     border-color: transparent;
     padding-left: 4px;
   }
-  .name:focus-visible {
-    background: var(--panel-2);
-  }
   .discard {
     margin-top: 10px;
   }
