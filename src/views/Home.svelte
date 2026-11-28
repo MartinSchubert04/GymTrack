@@ -1,15 +1,15 @@
 <script lang="ts">
   // Home, la pantalla principal: arriba lo importante (entrenamiento en curso, la semana en una
   // linea, la racha) y el peso del dia; debajo la rutina, dia por dia, editable en el lugar.
-  import { Settings, Flame, Plus, Play, Check } from "@lucide/svelte";
+  import { Flame, Plus, Play, Check } from "@lucide/svelte";
   import DayEditor from "../components/DayEditor.svelte";
+  import GearMenu from "../components/GearMenu.svelte";
   import { app } from "../lib/store.svelte";
   import { fw, fwIn, toKg, unit } from "../lib/actions.svelte";
   import { clock, compact, dayKey, parseNum, weekStart } from "../lib/format";
   import { summary, weekStreak } from "../lib/stats";
   import { addDay, begin, lastDone, logBody, nextDayId } from "../lib/routines.svelte";
   import { nav } from "../lib/nav.svelte";
-  import { downloadUpdate, installUpdate, update } from "../lib/updater.svelte";
 
   const wks = $derived(app.data.workouts);
   const thisWeek = weekStart(Date.now());
@@ -55,7 +55,7 @@
       <div class="sub">{new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}</div>
       <h1>GymTrack</h1>
     </div>
-    <button class="icon-btn" aria-label="Settings" onclick={() => nav.push({ name: "settings" })}><Settings size={21} /></button>
+    <GearMenu />
   </div>
 
   {#if app.data.active}
@@ -64,17 +64,6 @@
       <span class="grow"><b>{app.data.active.name}</b> <span class="faint num">· {clock((now - app.data.active.start) / 1000)}</span></span>
       <span class="btn sm primary">Resume</span>
     </button>
-  {/if}
-
-  {#if update.status === "available" || update.status === "downloading" || update.status === "ready"}
-    <div class="update">
-      <span class="grow">
-        GymTrack {update.latest?.version}
-        {#if update.status === "downloading"}<span class="faint">· {Math.round(update.progress * 100)}%</span>{/if}
-      </span>
-      {#if update.status === "available"}<button class="btn sm" onclick={downloadUpdate}>Update</button>
-      {:else if update.status === "ready"}<button class="btn sm primary" onclick={installUpdate}>Install</button>{/if}
-    </div>
   {/if}
 
   <div class="facts">
@@ -150,16 +139,6 @@
     to {
       box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 10%, transparent);
     }
-  }
-  .update {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 12px;
-    padding-bottom: 12px;
-    border-bottom: 1px solid var(--line);
-    font-size: 14px;
-    font-weight: 560;
   }
   .facts {
     display: flex;

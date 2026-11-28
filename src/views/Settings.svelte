@@ -9,7 +9,6 @@
   import { clock, int, parseNum, relDay } from "../lib/format";
   import { daysSinceBackup, exportBackup, exportCsv, importData } from "../lib/backup.svelte";
   import { isApp } from "../lib/native";
-  import { canUpdate, checkUpdate, downloadUpdate, installUpdate, update } from "../lib/updater.svelte";
   import { nav } from "../lib/nav.svelte";
   import { THEMES, applyTheme, ask, toast } from "../lib/ui.svelte";
   import type { Unit } from "../lib/types";
@@ -172,35 +171,6 @@
       </div>
     </div>
   </div>
-
-  {#if canUpdate()}
-    <div class="section-title">App</div>
-    <div class="card pad stack">
-      <div class="line">
-        <span class="grow">
-          GymTrack {update.current}<br />
-          <small class="faint">
-            {#if update.status === "checking"}Checking for updates…
-            {:else if update.status === "none"}Up to date
-            {:else if update.status === "available"}Version {update.latest?.version} is available
-            {:else if update.status === "downloading"}Downloading {update.latest?.version} · {Math.round(update.progress * 100)}%
-            {:else if update.status === "ready"}Version {update.latest?.version} downloaded
-            {:else if update.status === "error"}{update.error}
-            {:else}Updates come from GitHub Releases{/if}
-          </small>
-        </span>
-        {#if update.status === "available"}
-          <button class="btn sm primary" onclick={downloadUpdate}>Download</button>
-        {:else if update.status === "ready"}
-          <button class="btn sm primary" onclick={installUpdate}>Install</button>
-        {:else}
-          <button class="btn sm" disabled={update.status === "checking" || update.status === "downloading"} onclick={checkUpdate}
-            >Check for updates</button
-          >
-        {/if}
-      </div>
-    </div>
-  {/if}
 
   <div class="section-title">More</div>
   <div class="card list">

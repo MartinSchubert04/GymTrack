@@ -1,6 +1,6 @@
 <script lang="ts">
   import { flip } from "svelte/animate";
-  import { Check, Trophy, Info, TriangleAlert } from "@lucide/svelte";
+  import { Check, Trophy, Info, TriangleAlert, LoaderCircle } from "@lucide/svelte";
   import { toasts } from "../lib/ui.svelte";
   import { fly } from "svelte/transition";
   import { backOut } from "svelte/easing";
@@ -9,7 +9,7 @@
 <div class="toasts" aria-live="polite">
   {#each toasts as t (t.id)}
     <div class="toast card {t.kind}" animate:flip={{ duration: 200 }} transition:fly={{ y: -16, duration: 240, easing: backOut }}>
-      {#if t.kind === "ok"}<Check size={16} />{:else if t.kind === "pr"}<Trophy size={16} />{:else if t.kind === "bad"}<TriangleAlert
+      {#if t.busy}<LoaderCircle size={16} class="spin" />{:else if t.kind === "ok"}<Check size={16} />{:else if t.kind === "pr"}<Trophy size={16} />{:else if t.kind === "bad"}<TriangleAlert
           size={16}
         />{:else}<Info size={16} />{/if}
       <span>{t.text}</span>
@@ -58,5 +58,14 @@
   }
   .toast.info :global(svg) {
     color: var(--accent);
+  }
+  .toast :global(.spin) {
+    color: var(--accent);
+    animation: spin 0.9s linear infinite;
+  }
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
   }
 </style>

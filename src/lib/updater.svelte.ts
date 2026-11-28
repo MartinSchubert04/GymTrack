@@ -1,7 +1,8 @@
-// Actualizaciones del APK: pregunta a Updater.kt (window.GymTrackUpdater) por el ultimo Release
-// de GitHub, baja el APK y lo instala. En el navegador no existe y todo esto no hace nada.
+// Actualizaciones del APK, como en Haze: al abrir busca en silencio el ultimo Release de GitHub
+// (Updater.kt, window.GymTrackUpdater) y si hay una version nueva la baja sola; "Update" en el
+// menu del engranaje busca, sigue la descarga en un aviso e instala. En el navegador no hace nada.
 import { isApp } from "./native";
-import { toast } from "./ui.svelte";
+import { busyToast, setToast, toast } from "./ui.svelte";
 
 interface Release {
   version: string;
@@ -45,38 +46,18 @@ export function newer(a: string, b: string): boolean {
   return false;
 }
 
-/** Al abrir la app: engancha las respuestas y busca en silencio. */
-export async function initUpdater() {
-  if (!bridge()) return;
-  const { getVersion } = await import("@tauri-apps/api/app");
-  update.current = await getVersion();
-  window.__gtUpdater = (event, data) => {
-    if (event === "latest") {
-      const r = data as Release | null;
-      if (r?.version && newer(r.version, update.current)) {
-        update.latest = r;
-        update.status = "available";
-      } else update.status = "none";
-    } else if (event === "progress") update.progress = Number(data);
-    else if (event === "ready") {
-      update.status = "ready";
-      update.progress = 1;
-    } else if (event === "error") {
-      update.status = "error";
-      update.error = String(data);
-    }
-  };
-  checkUpdate();
+const readyText = (v: string) => `GymTrack ${v} is ready · tap Update in the ⚙ menu to install`;
+
+/** Aviso que sigue un "Update" pedido desde el menu (null: busqueda en silencio). */
+let follow: number | null = null;
+let followAt = 0;
+
+/** "Checking…" se deja ver un momento antes de cambiar, si GitHub contesta enseguida. */
+function settle(fn: () => void) {
+  setTimeout(fn, Math.max(0, 900 - (Date.now() - followAt)));
 }
 
-export function checkUpdate() {
-  const b = bridge();
-  if (!b || update.status === "downloading") return;
-  update.status = "checking";
-  b.check();
-}
-
-export function downloadUpdate() {
+function download() {
   const b = bridge();
   if (!b || !update.latest) return;
   update.status = "downloading";
@@ -84,9 +65,68 @@ export function downloadUpdate() {
   b.download(update.latest.url, update.latest.sha256);
 }
 
+/** Al abrir la app: engancha las respuestas y busca en silencio; si hay algo nuevo, lo baja. */
+export async function initUpdater() {
+  if (!bridge()) return;
+  const { getVersion } = await import("@tauri-apps/api/app");
+  update.current = await getVersion();
+  window.__gtUpdater = (event, data) => {
+    const id = follow;
+    if (event === "latest") {
+      const r = data as Release | null;
+      if (r?.version && newer(r.version, update.current)) {
+        update.latest = r;
+        download();
+        if (id !== null) settle(() => busyToast(id, `Downloading GymTrack ${r.version}… 0%`));
+      } else {
+        update.status = "none";
+        if (id !== null) {
+          follow = null;
+          settle(() => setToast(id, `You're on the latest version (${update.current})`, "ok"));
+        }
+      }
+    } else if (event === "progress") {
+      update.progress = Number(data);
+      if (id !== null) busyToast(id, `Downloading GymTrack ${update.latest?.version}… ${Math.round(update.progress * 100)}%`);
+    } else if (event === "ready") {
+      update.status = "ready";
+      update.progress = 1;
+      follow = null;
+      const text = readyText(update.latest?.version ?? "");
+      if (id !== null) setToast(id, text, "info", 6000);
+      else toast(text, "info", 6000);
+    } else if (event === "error") {
+      update.status = "error";
+      update.error = String(data);
+      if (id !== null) {
+        follow = null;
+        settle(() => setToast(id, `Couldn't update: ${update.error}`, "bad", 5000));
+      }
+    }
+  };
+  update.status = "checking";
+  bridge()!.check();
+}
+
+/** "Update" del menu del engranaje: instala si ya esta bajada; si no, busca y muestra como va. */
+export function menuUpdate() {
+  const b = bridge();
+  if (!b) return;
+  if (update.status === "ready") return installUpdate();
+  if (follow !== null) return;
+  followAt = Date.now();
+  if (update.status === "downloading") {
+    follow = toast(`Downloading GymTrack ${update.latest?.version}… ${Math.round(update.progress * 100)}%`, "info", 0, true);
+    return;
+  }
+  follow = toast("Checking for updates…", "info", 0, true);
+  update.status = "checking";
+  b.check();
+}
+
 /** Instala; si falta el permiso de instalar apps, Android abre ese ajuste. */
 export function installUpdate() {
   const b = bridge();
   if (!b) return;
-  if (!b.install()) toast("Allow GymTrack to install apps, then tap Install again", "info", 5000);
+  if (!b.install()) toast('Allow "Install unknown apps" for GymTrack and tap Update again', "info", 5000);
 }

@@ -20,15 +20,37 @@ export const expand = (node: Element) => slide(node, { duration: ms(220), easing
 
 // ---------- avisos ----------
 
-export const toasts = $state<{ id: number; text: string; kind: "ok" | "pr" | "info" | "bad" }[]>([]);
+type ToastKind = "ok" | "pr" | "info" | "bad";
+export const toasts = $state<{ id: number; text: string; kind: ToastKind; busy: boolean }[]>([]);
 let tid = 0;
-export function toast(text: string, kind: "ok" | "pr" | "info" | "bad" = "info", ms = 2600) {
-  const id = ++tid;
-  toasts.push({ id, text, kind });
+
+function drop(id: number, ms: number) {
   setTimeout(() => {
     const i = toasts.findIndex((t) => t.id === id);
-    if (i >= 0) toasts.splice(i, 1);
+    if (i >= 0 && !toasts[i].busy) toasts.splice(i, 1);
   }, ms);
+}
+
+/** Un aviso. Con `busy` queda (con una ruedita) hasta que se cierre con `setToast` (como en Haze). */
+export function toast(text: string, kind: ToastKind = "info", ms = 2600, busy = false): number {
+  const id = ++tid;
+  toasts.push({ id, text, kind, busy });
+  if (!busy) drop(id, ms);
+  return id;
+}
+
+/** Cambia el texto de un aviso ocupado sin cerrarlo ("Downloading… 42%"). */
+export function busyToast(id: number, text: string) {
+  const t = toasts.find((x) => x.id === id);
+  if (t) t.text = text;
+}
+
+/** Termina un aviso ocupado con su resultado (o muestra uno nuevo si ya no estaba). */
+export function setToast(id: number, text: string, kind: ToastKind = "info", ms = 3200) {
+  const t = toasts.find((x) => x.id === id);
+  if (!t) return void toast(text, kind, ms);
+  Object.assign(t, { text, kind, busy: false });
+  drop(id, ms);
 }
 
 // ---------- confirmaciones ----------

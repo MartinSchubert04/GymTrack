@@ -86,6 +86,11 @@ Phone: content up to 880 px wide with 16 px gutters, a bottom tab bar (Home, His
 Body). With a workout running, Home gets a dot. Sub-pages (the workout in progress, exercise,
 saved workout, settings) stack on top with a Back arrow and the phone's Back button.
 
+**The ⚙ on Home is a menu** (`components/GearMenu.svelte`, like Haze's): it turns and drops down
+Settings and, in the APK, Update (with the version or the download progress underneath).
+Long-running actions report through one toast that changes as they go (a spinner while busy:
+"Checking for updates…" → "Downloading… 42%" → "ready").
+
 **Home is the main screen and stays simple.** Top: the workout in progress (Resume), this week in
 one line (workouts, sets, volume, week streak) and the day's body weight (field + Save). Below,
 the routine: one day under the other, **no cards**, each day separated by a thick full-width line
