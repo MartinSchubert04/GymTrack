@@ -18,6 +18,8 @@ class Nav {
   private ignore = 0;
   private seq = 0;
   private queue: (() => void)[] = [];
+  /** Hay una entrada en el historial por estar en una pestaña que no es Home. */
+  private tabEntry = false;
 
   /** Si hay un history.back() en camino, espera a que termine para no pisarlo. */
   private later(f: () => void) {
@@ -41,17 +43,31 @@ class Nav {
       const layer = this.layers.pop();
       if (layer) return layer.close();
       if (this.stack.length) this.stack.pop();
+      else if (this.tabEntry) {
+        this.tabEntry = false;
+        this.tab = "home";
+      }
     });
   }
 
   go(tab: Tab) {
-    // Volver al principio de la pestaña: deshace las paginas abiertas del historial.
-    const n = this.stack.length;
+    // Volver al principio de la pestaña: deshace las paginas abiertas del historial. Fuera de
+    // Home queda una entrada propia, asi Atras vuelve a Home antes de salir de la app (como
+    // en las apps de Android).
+    let back = this.stack.length;
+    if (tab === "home" && this.tabEntry) {
+      back++;
+      this.tabEntry = false;
+    }
     this.stack = [];
     this.tab = tab;
-    if (n) {
+    if (back) {
       this.ignore++;
-      history.go(-n);
+      history.go(-back);
+    }
+    if (tab !== "home" && !this.tabEntry) {
+      this.tabEntry = true;
+      this.later(() => history.pushState({ tab }, ""));
     }
     scrollTo({ top: 0 });
   }

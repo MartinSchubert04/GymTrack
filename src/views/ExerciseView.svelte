@@ -6,7 +6,7 @@
   import Seg from "../components/Seg.svelte";
   import ExerciseForm from "../components/ExerciseForm.svelte";
   import { app } from "../lib/store.svelte";
-  import { fw, unit } from "../lib/actions.svelte";
+  import { f1, fw, unit } from "../lib/actions.svelte";
   import { compact, date, relDay, toUnit } from "../lib/format";
   import { EQUIPMENT, PATTERNS, muscleLabel } from "../lib/library";
   import { e1rm, repMaxes, sessions, similar, weightFor } from "../lib/stats";
@@ -142,7 +142,7 @@
       {#if !bodyweight && best && heaviest}
         <div class="stat card">
           <div class="label">Best est. 1RM</div>
-          <div class="value">{fw(best.e1rm)}<small>{u}</small></div>
+          <div class="value">{f1(best.e1rm)}<small>{u}</small></div>
           <div class="delta">{relDay(best.start)}</div>
         </div>
         <div class="stat card">
@@ -175,7 +175,7 @@
               <tr>
                 <td class="num">{m.reps}RM</td>
                 <td class="num">{m.weight ? `${fw(m.weight)} ${u}` : "–"}</td>
-                <td class="num faint">{fw(Math.round(weightFor(bestE1, m.reps, f) * 4) / 4)} {u}</td>
+                <td class="num faint">{fw(Math.round(weightFor(bestE1, m.reps, f) * 2) / 2)} {u}</td>
               </tr>
             {/each}
           </tbody>
@@ -226,7 +226,7 @@
           <div class="grow">
             <div class="row">
               <b class="grow">{date(s.start)}</b>
-              {#if !bodyweight}<span class="faint num small">1RM {fw(s.e1rm)}</span>{/if}
+              {#if !bodyweight}<span class="faint num small">1RM {f1(s.e1rm)}</span>{/if}
             </div>
             <div class="sets num">
               {#each s.sets as set}

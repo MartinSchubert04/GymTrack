@@ -1,5 +1,5 @@
 // Acciones sobre los datos que usan varias vistas.
-import { fromUnit, w, wInput } from "./format";
+import { fromUnit, toUnit, w, wInput } from "./format";
 import { app, uid } from "./store.svelte";
 import { previous, working } from "./stats";
 import type { Entry, Routine, WorkSet, Workout } from "./types";
@@ -8,6 +8,8 @@ export const unit = () => app.data.settings.unit;
 /** Peso en la unidad elegida, como texto. */
 export const fw = (kg: number | null | undefined) => w(kg, unit());
 export const fwIn = (kg: number | null | undefined) => wInput(kg, unit());
+/** Valores calculados (1RM estimado, promedios): un decimal como mucho. */
+export const f1 = (kg: number) => String(+toUnit(kg, unit()).toFixed(1));
 export const toKg = (v: number) => fromUnit(v, unit());
 
 export const newSet = (p: Partial<WorkSet> = {}): WorkSet => ({
@@ -20,16 +22,20 @@ export const newSet = (p: Partial<WorkSet> = {}): WorkSet => ({
   ...p,
 });
 
-/** Una entrada nueva: copia la cantidad de sets de la ultima vez (o 3). */
+/**
+ * Una entrada nueva: los calentamientos de la ultima vez y la cantidad de sets de trabajo de la
+ * rutina (o de la ultima vez, o 3).
+ */
 export function newEntry(exerciseId: string, target?: Entry["target"], sets?: number): Entry {
   const prev = previous(app.data.workouts, exerciseId, Date.now() + 1);
-  const n = sets ?? (prev ? Math.max(1, working(prev).length) : 3);
+  const warm = prev ? prev.sets.filter((s) => s.done && s.kind === "warmup").length : 0;
+  const n = sets ?? (prev ? Math.max(1, working(prev).filter((s) => s.kind !== "warmup").length) : 3);
   return {
     id: uid(),
     exerciseId,
     note: "",
     target,
-    sets: Array.from({ length: n }, () => newSet()),
+    sets: [...Array.from({ length: warm }, () => newSet({ kind: "warmup" })), ...Array.from({ length: n }, () => newSet())],
   };
 }
 

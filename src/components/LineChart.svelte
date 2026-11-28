@@ -103,7 +103,7 @@
       aria-label="Chart"
       onpointermove={move}
       onpointerdown={move}
-      onpointerleave={() => (hover = null)}
+      onpointerleave={(e) => e.pointerType === "mouse" && (hover = null)}
     >
       {#each scale.ticks as t}
         <line class="grid" x1={pad.l} x2={W - pad.r} y1={sy(t)} y2={sy(t)} />

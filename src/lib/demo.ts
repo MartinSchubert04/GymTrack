@@ -53,7 +53,7 @@ export function demoData(weeks = 16): { workouts: Workout[]; body: BodyEntry[] }
   const state = new Map<string, { w: number; r: number }>();
   const workouts: Workout[] = [];
 
-  for (let wk = 0; wk < weeks; wk++) {
+  for (let wk = 0; wk <= weeks; wk++) {
     for (let i = 0; i < 4; i++) {
       if (rand() < 0.07) continue; // algun dia salteado
       const start = new Date(monday);
@@ -86,7 +86,7 @@ export function demoData(weeks = 16): { workouts: Workout[]; body: BodyEntry[] }
         // Progresion: tope del rango en todos los sets → sube carga; si no, +1 rep con chance.
         if (allTop) {
           const inc = st.w === 0 ? 0 : it.exerciseId.match(/squat|deadlift|leg-press/) ? 5 : st.w < 20 ? 1 : 2.5;
-          state.set(it.exerciseId, inc ? { w: st.w + inc, r: it.repMin } : { w: 0, r: st.r + 1 });
+          state.set(it.exerciseId, inc ? { w: st.w + inc, r: it.repMin } : { w: 0, r: Math.min(st.r + 1, it.repMax + 4) });
         } else {
           state.set(it.exerciseId, { w: st.w, r: Math.min(it.repMax, st.r + (rand() < 0.7 ? 1 : 0)) });
         }

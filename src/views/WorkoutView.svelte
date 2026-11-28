@@ -80,7 +80,7 @@
       {date(wk.start, { year: "numeric" })} · {new Date(wk.start).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
     </p>
 
-    <div class="stats">
+    <div class="stats four">
       <div class="stat card"><div class="label">Duration</div><div class="value">{duration(sum.duration)}</div></div>
       <div class="stat card"><div class="label">Volume</div><div class="value">{compact(+fw(sum.volume))}<small>{unit()}</small></div></div>
       <div class="stat card"><div class="label">Sets</div><div class="value">{sum.sets}</div></div>

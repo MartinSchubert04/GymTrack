@@ -76,24 +76,50 @@ class Rest {
   }
 
   start(seconds: number, label = "") {
-    this.total = seconds;
-    this.endsAt = Date.now() + seconds * 1000;
+    this.run(Date.now() + seconds * 1000, seconds, label);
+  }
+
+  private run(endsAt: number, total: number, label: string) {
+    this.total = total;
+    this.endsAt = endsAt;
     this.now = Date.now();
     this.label = label;
-    this.fired = false;
+    this.fired = endsAt <= Date.now();
     clearInterval(this.tick);
     this.tick = setInterval(() => this.step(), 250);
+    this.keep();
   }
 
   add(seconds: number) {
     if (!this.running) return;
     this.endsAt = Math.max(Date.now() + 1000, this.endsAt + seconds * 1000);
     this.total = Math.max(this.total + seconds, 1);
+    this.keep();
   }
 
   stop() {
     this.endsAt = 0;
     clearInterval(this.tick);
+    this.keep();
+  }
+
+  // Si el celular cierra la pestaña entre sets, al volver el descanso sigue donde estaba.
+  private keep() {
+    try {
+      if (this.endsAt) localStorage.setItem("rest", JSON.stringify({ e: this.endsAt, t: this.total, l: this.label }));
+      else localStorage.removeItem("rest");
+    } catch {
+      /* sin almacenamiento */
+    }
+  }
+
+  restore() {
+    try {
+      const r = JSON.parse(localStorage.getItem("rest") ?? "null");
+      if (r && r.e > Date.now() - 4000) this.run(r.e, r.t, r.l);
+    } catch {
+      /* nada guardado */
+    }
   }
 
   private step() {

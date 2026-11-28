@@ -4,7 +4,7 @@
   import Spark from "../components/Spark.svelte";
   import ExerciseForm from "../components/ExerciseForm.svelte";
   import { app } from "../lib/store.svelte";
-  import { fw, unit } from "../lib/actions.svelte";
+  import { f1, unit } from "../lib/actions.svelte";
   import { relDay } from "../lib/format";
   import { MUSCLES, muscleLabel } from "../lib/library";
   import { sessions } from "../lib/stats";
@@ -65,7 +65,7 @@
             <div class="faint meta">{muscleLabel(e.muscle)} · {s.length} sessions · {relDay(s.at(-1)!.start)}</div>
           </div>
           <Spark values={s.slice(-10).map((x) => x.e1rm || x.maxReps)} />
-          <div class="val num">{best ? `${fw(best)}` : `${Math.max(...s.map((x) => x.maxReps))}`}<small>{best ? unit() : "reps"}</small></div>
+          <div class="val num">{best ? f1(best) : `${Math.max(...s.map((x) => x.maxReps))}`}<small>{best ? unit() : "reps"}</small></div>
         </button>
       {/each}
     </div>

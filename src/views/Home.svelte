@@ -36,7 +36,8 @@
   const heat = $derived(setsByDay(wks));
 
   // Volumen: semana en curso, o la anterior si esta recien empieza (lunes sin entrenar).
-  let which = $state<"this" | "last">("this");
+  // svelte-ignore state_referenced_locally
+  let which = $state<"this" | "last">(app.data.workouts.some((w) => w.start >= weekStart(Date.now())) ? "this" : "last");
   const vol = $derived(muscleSets(wks, (id) => app.exercise(id), which === "this" ? thisWeek : thisWeek - 7 * DAY));
   const maxVol = $derived(Math.max(s.volumeMax + 4, ...vol.values()));
   const used = $derived(new Set(wks.flatMap((w) => w.entries.map((e) => e.exerciseId))));
@@ -180,7 +181,7 @@
     </div>
 
     {#if behind.length}
-      <div class="section-title"><Sparkles size={14} /> Worth adding</div>
+      <div class="section-title"><Sparkles size={14} /> Below the weekly target</div>
       <div class="card list">
         {#each behind as b}
           <div class="behind">
@@ -221,7 +222,7 @@
       {#if bodyLast}
         <b class="num">{fw(bodyLast.weight)} {unit()}</b>
         <div class="faint small">
-          {#if body30 != null}{body30 >= 0 ? "+" : ""}{fw(body30)} {unit()} in 30 days{:else}Logged {bodyLast.date}{/if}
+          {#if body30 != null}{body30 >= 0 ? "+" : ""}{(+fw(body30)).toFixed(1)} {unit()} in 30 days{:else}Logged {bodyLast.date}{/if}
         </div>
       {:else}
         <b>Log your body weight</b>

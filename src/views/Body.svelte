@@ -28,6 +28,8 @@
     return win.length ? win.reduce((a, b) => a + b.weight, 0) / win.length : null;
   };
   const trend = $derived(shown.map((b) => ({ x: ts(b.date), y: toUnit(avg(sorted, ts(b.date)) ?? b.weight, u) })));
+  /** Peso corporal con un decimal (los promedios dan 79.8237...). */
+  const one = (kg: number) => toUnit(kg, u).toFixed(1);
   const now7 = $derived(last ? avg(sorted, ts(last.date)) : null);
   const prev7 = $derived(last ? avg(sorted, ts(last.date) - 7 * DAY) : null);
 
@@ -61,9 +63,9 @@
       </div>
       <div class="stat card">
         <div class="label">7-day average</div>
-        <div class="value">{now7 ? fw(now7) : "–"}<small>{u}</small></div>
+        <div class="value">{now7 ? one(now7) : "–"}<small>{u}</small></div>
         {#if now7 && prev7}
-          <div class="delta">{now7 - prev7 >= 0 ? "+" : ""}{fw(now7 - prev7)} {u} vs last week</div>
+          <div class="delta">{now7 - prev7 >= 0 ? "+" : ""}{one(now7 - prev7)} {u} vs last week</div>
         {/if}
       </div>
     </div>

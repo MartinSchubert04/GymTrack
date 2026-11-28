@@ -18,13 +18,17 @@
   });
   const level = (n: number) => (n === 0 ? 0 : n < 10 ? 1 : n < 18 ? 2 : n < 26 ? 3 : 4);
   let sel = $state<{ t: number; n: number } | null>(null);
-  const months = $derived(
-    grid.map((col, i) => {
+  // Nombre del mes en la primera semana de cada mes; si dos quedan a menos de 3 columnas
+  // (la primera semana del grafico cae a fin de mes), se saltea el de la izquierda.
+  const months = $derived.by(() => {
+    const out = grid.map((col, i) => {
       const m = new Date(col[0].t).getMonth();
       const prev = i ? new Date(grid[i - 1][0].t).getMonth() : -1;
       return m !== prev ? new Date(col[0].t).toLocaleDateString("en-US", { month: "short" }) : "";
-    }),
-  );
+    });
+    for (let i = 0; i < out.length; i++) if (out[i] && out.slice(i + 1, i + 3).some(Boolean)) out[i] = "";
+    return out;
+  });
 </script>
 
 <div class="heat">

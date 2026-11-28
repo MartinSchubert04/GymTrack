@@ -109,13 +109,12 @@
         <button
           class="theme"
           class:on={s.theme === t.id}
-          data-theme={t.id}
           onclick={() => {
             s.theme = t.id;
             applyTheme(t.id);
           }}
         >
-          <span class="preview"><span class="sw" style="background: {t.swatch}"></span></span>
+          <span class="preview" data-theme={t.id}><span class="sw" style="background: {t.swatch}"></span></span>
           <span>{t.label}</span>
           {#if s.theme === t.id}<span class="ok pop-in"><Check size={12} strokeWidth={3} /></span>{/if}
         </button>

@@ -29,14 +29,25 @@
   const ex = $derived(app.exercise(entry.exerciseId));
   const prev = $derived(previous(app.data.workouts, entry.exerciseId, workout.start));
   const sug = $derived(suggest(ex, prev, entry.target, s, toKg, fw));
-  const prevSets = $derived(prev?.sets ?? []);
+  /**
+   * Set de la vez pasada que corresponde a cada fila: calentamientos con calentamientos y sets
+   * de trabajo con sets de trabajo, en orden (el primer set de trabajo de hoy contra el primero
+   * de la vez pasada, aunque antes hubiera un calentamiento).
+   */
+  const prevFor = $derived.by(() => {
+    const done = (prev?.sets ?? []).filter((x) => x.done);
+    const warm = done.filter((x) => x.kind === "warmup");
+    const work = done.filter((x) => x.kind !== "warmup");
+    let w = 0,
+      n = 0;
+    return entry.sets.map((x) => (x.kind === "warmup" ? warm[w++] : work[n++]));
+  });
 
   /** Lo que se muestra de fondo en cada campo vacio: sugerencia o lo de la vez pasada. */
   function hint(i: number): { weight: number | null; reps: number | null } {
     const set = entry.sets[i];
-    const p = prevSets[i];
-    if (set.kind === "warmup") return { weight: p?.kind === "warmup" ? p.weight : null, reps: p?.kind === "warmup" ? p.reps : null };
-    if (sug) return { weight: sug.weight, reps: sug.reps };
+    const p = prevFor[i];
+    if (set.kind !== "warmup" && sug) return { weight: sug.weight, reps: sug.reps };
     return { weight: p?.weight ?? null, reps: p?.reps ?? null };
   }
 
@@ -73,6 +84,7 @@
       return;
     }
     if (set.weight == null) set.weight = 0;
+    if (set.rir == null && set.kind !== "warmup") set.rir = entry.target?.rir ?? null;
     set.done = true;
     navigator.vibrate?.(15);
     const pr = prOf(set, best, s.formula);
@@ -109,7 +121,7 @@
   // ---- deslizar para borrar ----
   let drag = $state<{ i: number; x0: number; y0: number; dx: number; locked: boolean | null } | null>(null);
   function down(e: PointerEvent, i: number) {
-    if ((e.target as HTMLElement).closest("input,button")) return;
+    if ((e.target as HTMLElement).closest("input")) return;
     drag = { i, x0: e.clientX, y0: e.clientY, dx: 0, locked: null };
   }
   function move(e: PointerEvent) {
@@ -180,10 +192,10 @@
     </div>
     {#each entry.sets as set, i (set.id)}
       {@const h = hint(i)}
-      {@const p = prevSets[i]}
+      {@const p = prevFor[i]}
       {@const pr = set.done ? prOf(set, best, s.formula) : null}
       <div class="swipe" class:armed={drag?.i === i && drag.dx < -90}>
-        <div class="del">Delete</div>
+        <div class="del" aria-hidden="true">Delete</div>
         <div
           class="srow"
           class:done={set.done}
@@ -211,6 +223,7 @@
             class="num"
             type="text"
             inputmode="decimal"
+            autocomplete="off"
             enterkeyhint="next"
             placeholder={h.weight != null ? fwIn(h.weight) : unit()}
             value={fwIn(set.weight)}
@@ -221,6 +234,7 @@
             class="num"
             type="text"
             inputmode="numeric"
+            autocomplete="off"
             enterkeyhint="next"
             placeholder={h.reps != null ? String(h.reps) : "0"}
             value={set.reps ?? ""}
@@ -231,6 +245,7 @@
             class="num rir"
             type="text"
             inputmode="numeric"
+            autocomplete="off"
             enterkeyhint="done"
             placeholder={entry.target?.rir != null && set.kind !== "warmup" ? String(entry.target.rir) : "–"}
             value={set.rir ?? ""}
@@ -318,6 +333,8 @@
     border-radius: var(--radius-sm);
     background: var(--panel);
     position: relative;
+    /* El deslizamiento horizontal es de la app (borrar el set); el vertical sigue siendo scroll. */
+    touch-action: pan-y;
     transition: background 0.2s, transform 0.2s;
   }
   :global([data-theme="haze"]) .srow,

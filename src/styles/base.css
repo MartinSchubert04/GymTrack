@@ -394,8 +394,16 @@ button.chip.on {
 /* Tiras de numeros (Stat). */
 .stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
   gap: 10px;
+}
+.stats.four {
+  grid-template-columns: repeat(2, 1fr);
+}
+@media (min-width: 600px) {
+  .stats.four {
+    grid-template-columns: repeat(4, 1fr);
+  }
 }
 .stat {
   padding: 12px 14px;
@@ -523,6 +531,14 @@ table.list td {
 }
 ::-webkit-scrollbar-track {
   background: transparent;
+}
+
+/* Teclado abierto (main.ts): fuera lo que flota abajo, para no tapar el campo. */
+@media (max-width: 899px) {
+  [data-typing] .tabs,
+  [data-typing] .rest {
+    display: none !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
