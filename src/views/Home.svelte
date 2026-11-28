@@ -10,7 +10,6 @@
   import { MUSCLES } from "../lib/library";
   import { forMuscle, muscleSets, prEvents, setsByDay, summary, weekStreak } from "../lib/stats";
   import { nav } from "../lib/nav.svelte";
-  import { demoData } from "../lib/demo";
   import { toast } from "../lib/ui.svelte";
   import type { Muscle } from "../lib/types";
 
@@ -79,12 +78,6 @@
     return d;
   }
 
-  function loadDemo() {
-    const d = demoData();
-    app.data.workouts = d.workouts;
-    app.data.body = d.body;
-    toast(`Loaded ${d.workouts.length} sample workouts`, "ok");
-  }
 
   const label = (m: Muscle) => MUSCLES.find((x) => x.id === m)!.label;
 </script>
@@ -130,7 +123,6 @@
       </p>
       <div class="row wrap">
         <button class="btn primary" onclick={() => nav.go("train")}><Play size={16} /> Start a workout</button>
-        <button class="btn" onclick={loadDemo}><Sparkles size={16} /> Load sample data</button>
         <button class="btn ghost" onclick={() => nav.push({ name: "settings" })}><Upload size={16} /> Import from Strong or Hevy</button>
       </div>
     </div>

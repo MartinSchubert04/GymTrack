@@ -1,7 +1,7 @@
 // Estado de la app. Un solo objeto reactivo; cualquier cambio se guarda en IndexedDB a los
 // 400 ms. Las vistas leen y escriben `app.data` directamente.
 import * as db from "./db";
-import { LIBRARY, STARTER_ROUTINES } from "./library";
+import { LIBRARY } from "./library";
 import type { Data, Exercise, Settings } from "./types";
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -18,10 +18,10 @@ export const DEFAULT_SETTINGS: Settings = {
 
 export function emptyData(): Data {
   return {
-    version: 1,
+    version: 2,
     exercises: structuredClone(LIBRARY),
     workouts: [],
-    routines: structuredClone(STARTER_ROUTINES),
+    routines: [],
     body: [],
     settings: { ...DEFAULT_SETTINGS },
     active: null,
@@ -39,11 +39,15 @@ export function normalize(d: Partial<Data>): Data {
     e.pattern ??= lib.get(e.id)?.pattern ?? "other";
     e.secondary ??= [];
   }
+  // Version 1 venia con 7 rutinas de ejemplo (Upper / Lower y PPL): se sacan, la app arranca
+  // vacia y cada uno arma las suyas.
+  const STARTER = ["upper-a", "lower-a", "upper-b", "lower-b", "push", "pull", "legs"];
+  const routines = (d.routines ?? []).filter((r) => (d.version ?? 1) >= 2 || !STARTER.includes(r.id));
   return {
-    version: 1,
+    version: 2,
     exercises,
     workouts: (d.workouts ?? []).sort((a, b) => b.start - a.start),
-    routines: d.routines ?? base.routines,
+    routines,
     body: d.body ?? [],
     settings: { ...DEFAULT_SETTINGS, ...(d.settings ?? {}) },
     active: d.active ?? null,

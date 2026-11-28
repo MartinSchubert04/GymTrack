@@ -132,7 +132,7 @@ export interface Settings {
 }
 
 export interface Data {
-  version: 1;
+  version: number;
   exercises: Exercise[];
   workouts: Workout[];
   routines: Routine[];

@@ -24,8 +24,8 @@ stays on the device.
 - **Exercise recommendations:** variants (same movement with other equipment or angle) and
   alternatives (same muscles, another movement) for any exercise, when replacing one mid-workout
   and when adding exercises. Home suggests exercises for muscles below the weekly target.
-- **Routines:** Upper / Lower and Push / Pull / Legs included, editable; sets, rep range, RIR and
-  rest per exercise. "Up next" picks the following day of the program.
+- **Routines:** your own, grouped by program; sets, rep range, RIR and rest per exercise. "Up next"
+  picks the following day of the program. The app starts empty: no sample data or routines.
 - **Rest timer:** starts when you check a set; vibrates, beeps and notifies (in the APK the
   notification arrives with the phone locked).
 - **Home:** this week vs last week, week streak, a heatmap, weekly sets per muscle against the

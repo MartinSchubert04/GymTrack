@@ -1,6 +1,6 @@
-// Biblioteca de ejercicios inicial y programas de ejemplo. Los ids son estables: los usan los
-// datos de ejemplo, las rutinas y los importadores (que buscan por nombre).
-import type { Equipment, Exercise, Muscle, Pattern, Routine } from "./types";
+// Biblioteca de ejercicios inicial. Los ids son estables: los usan las rutinas, los
+// entrenamientos guardados y los importadores (que buscan por nombre).
+import type { Equipment, Exercise, Muscle, Pattern } from "./types";
 
 export const MUSCLES: { id: Muscle; label: string }[] = [
   { id: "chest", label: "Chest" },
@@ -156,109 +156,4 @@ export const PATTERNS: { id: Pattern; label: string }[] = [
   { id: "core", label: "Core" },
   { id: "wrist", label: "Wrist" },
   { id: "other", label: "Other" },
-];
-
-let n = 0;
-const item = (exerciseId: string, sets: number, repMin: number, repMax: number, rir: number | null, rest: number) => ({
-  id: `ri-${++n}`,
-  exerciseId,
-  sets,
-  repMin,
-  repMax,
-  rir,
-  rest,
-});
-
-/** Programas de ejemplo: el usuario los puede editar o borrar. */
-export const STARTER_ROUTINES: Routine[] = [
-  {
-    id: "upper-a",
-    name: "Upper A",
-    program: "Upper / Lower",
-    items: [
-      item("bench-press", 3, 5, 8, 2, 180),
-      item("barbell-row", 3, 6, 10, 2, 150),
-      item("overhead-press", 3, 6, 10, 2, 150),
-      item("lat-pulldown", 3, 8, 12, 1, 120),
-      item("lateral-raise", 3, 12, 15, 0, 90),
-      item("triceps-pushdown", 2, 10, 15, 0, 90),
-      item("db-curl", 2, 10, 15, 0, 90),
-    ],
-  },
-  {
-    id: "lower-a",
-    name: "Lower A",
-    program: "Upper / Lower",
-    items: [
-      item("squat", 3, 5, 8, 2, 180),
-      item("romanian-deadlift", 3, 6, 10, 2, 150),
-      item("leg-press", 3, 10, 12, 1, 120),
-      item("seated-leg-curl", 3, 10, 15, 0, 90),
-      item("standing-calf-raise", 3, 10, 15, 0, 90),
-      item("cable-crunch", 2, 10, 15, 0, 60),
-    ],
-  },
-  {
-    id: "upper-b",
-    name: "Upper B",
-    program: "Upper / Lower",
-    items: [
-      item("incline-db-press", 3, 8, 12, 1, 150),
-      item("pull-up", 3, 6, 10, 1, 150),
-      item("chest-supported-row", 3, 8, 12, 1, 120),
-      item("cable-fly", 2, 10, 15, 0, 90),
-      item("cable-lateral-raise", 3, 12, 15, 0, 60),
-      item("overhead-triceps-extension", 2, 10, 15, 0, 90),
-      item("hammer-curl", 2, 10, 15, 0, 90),
-    ],
-  },
-  {
-    id: "lower-b",
-    name: "Lower B",
-    program: "Upper / Lower",
-    items: [
-      item("deadlift", 3, 3, 6, 2, 210),
-      item("bulgarian-split-squat", 3, 8, 12, 1, 120),
-      item("leg-extension", 3, 10, 15, 0, 90),
-      item("lying-leg-curl", 3, 10, 15, 0, 90),
-      item("seated-calf-raise", 3, 12, 20, 0, 60),
-      item("hanging-leg-raise", 2, 10, 15, 0, 60),
-    ],
-  },
-  {
-    id: "push",
-    name: "Push",
-    program: "Push / Pull / Legs",
-    items: [
-      item("bench-press", 3, 5, 8, 2, 180),
-      item("machine-shoulder-press", 3, 8, 12, 1, 120),
-      item("incline-db-press", 2, 8, 12, 1, 120),
-      item("lateral-raise", 4, 12, 20, 0, 60),
-      item("triceps-pushdown", 3, 10, 15, 0, 90),
-    ],
-  },
-  {
-    id: "pull",
-    name: "Pull",
-    program: "Push / Pull / Legs",
-    items: [
-      item("pull-up", 3, 6, 10, 1, 150),
-      item("seated-cable-row", 3, 8, 12, 1, 120),
-      item("face-pull", 3, 12, 15, 0, 60),
-      item("incline-db-curl", 3, 10, 15, 0, 90),
-      item("hammer-curl", 2, 10, 15, 0, 60),
-    ],
-  },
-  {
-    id: "legs",
-    name: "Legs",
-    program: "Push / Pull / Legs",
-    items: [
-      item("squat", 3, 5, 8, 2, 180),
-      item("romanian-deadlift", 3, 8, 10, 2, 150),
-      item("leg-extension", 3, 10, 15, 0, 90),
-      item("seated-leg-curl", 3, 10, 15, 0, 90),
-      item("standing-calf-raise", 4, 10, 15, 0, 60),
-    ],
-  },
 ];

@@ -1,7 +1,7 @@
 <script lang="ts">
   // Ajustes: unidades, tema, descanso, barra y discos, formula del 1RM, volumen objetivo,
   // y datos. Exportar e importar van arriba de todo: es lo que hay que encontrar rapido.
-  import { ArrowLeft, Download, Upload, FileSpreadsheet, Sparkles, Trash2, Bell, Check } from "@lucide/svelte";
+  import { ArrowLeft, Download, Upload, FileSpreadsheet, Trash2, Bell, Check } from "@lucide/svelte";
   import Seg from "../components/Seg.svelte";
   import Switch from "../components/Switch.svelte";
   import { app, emptyData } from "../lib/store.svelte";
@@ -9,7 +9,6 @@
   import { clock, int, parseNum, relDay } from "../lib/format";
   import { daysSinceBackup, exportBackup, exportCsv, importData } from "../lib/backup.svelte";
   import { isApp } from "../lib/native";
-  import { demoData } from "../lib/demo";
   import { nav } from "../lib/nav.svelte";
   import { THEMES, applyTheme, ask, toast } from "../lib/ui.svelte";
   import type { Unit } from "../lib/types";
@@ -48,14 +47,6 @@
   const since = $derived(app.data.settings.lastBackup ? relDay(app.data.settings.lastBackup) : null);
   const days = $derived(app.data.settings.lastBackup ? daysSinceBackup() : null);
 
-  async function loadDemo() {
-    if (app.data.workouts.length && !(await ask({ title: "Load sample data?", body: "Your workouts and body weight are replaced.", confirm: "Load", danger: true })))
-      return;
-    const d = demoData();
-    app.data.workouts = d.workouts;
-    app.data.body = d.body;
-    toast(`Loaded ${d.workouts.length} sample workouts`, "ok");
-  }
 
   async function wipe() {
     if (!(await ask({ title: "Delete all data?", body: "Workouts, routines, exercises and body weight. Export a backup first.", confirm: "Delete everything", danger: true })))
@@ -183,10 +174,6 @@
 
   <div class="section-title">More</div>
   <div class="card list">
-    <button class="tap" onclick={loadDemo}>
-      <Sparkles size={18} />
-      <div class="grow"><b>Load sample data</b><div class="faint small">16 weeks of Upper / Lower, to try the charts.</div></div>
-    </button>
     <button class="tap danger" onclick={wipe}>
       <Trash2 size={18} />
       <div class="grow"><b>Delete all data</b></div>
