@@ -39,8 +39,10 @@ All colors are variables in `src/styles/themes.css`.
 | Paper | `#f6f5f1` | teal `#0f766e` | Light, for bright gyms |
 | Neovim | `#0c0c0c` | light gray `#d0d0d0` | Ethereon's: neutral grays, everything in JetBrains Mono |
 
-The logo is the only fixed black and white: `public/icon.svg` (app icon) and `docs/logo.svg`
-(wordmark). Inside the app `components/Logo.svelte` draws it with `--text` and `--bg`.
+The logo is the only fixed black and white: a figure in the double-biceps pose, torso up, as a
+white outline on a black rounded square (traced from a line drawing Martin picked). Same drawing
+in `public/icon.svg` (app icon), `docs/logo.svg` (wordmark), `components/Logo.svelte` and the
+Android icons (`src-tauri/app-icon.png`, adaptive foreground in `gen/android/.../mipmap-*`).
 
 ## 3. Typography
 
