@@ -25,17 +25,25 @@ mount(App, { target: document.getElementById("app")! });
 // En el APK: busca una version nueva unos segundos despues de abrir.
 setTimeout(() => initUpdater(), 4000);
 
-// Editando un campo:
-// - el teclado achica la pantalla y lo fijo abajo (pestañas, descanso) taparia el campo:
-//   mientras haya un campo con foco, base.css lo esconde;
-// - Atras sale del campo (como cerrar una hoja) en vez de volver de pantalla o salir de la app:
-//   el foco ocupa un lugar en el historial (nav.layer) mientras dura. Pasar de un campo a otro
-//   no lo suelta.
+// Con el teclado abierto la pantalla se achica y lo fijo abajo (pestañas, descanso) taparia el
+// campo: mientras el teclado esta a la vista, base.css lo esconde. Se mira el alto de la
+// pantalla y no el foco: al cerrar el teclado el campo puede seguir con foco y la barra
+// tiene que volver igual.
+let fullHeight = innerHeight;
+function keyboard() {
+  fullHeight = Math.max(fullHeight, innerHeight);
+  if (innerHeight < fullHeight - 120) document.documentElement.dataset.typing = "";
+  else delete document.documentElement.dataset.typing;
+}
+addEventListener("resize", keyboard);
+
+// Atras con un campo en edicion sale del campo (como cerrar una hoja) en vez de volver de
+// pantalla o salir de la app: el foco ocupa un lugar en el historial (nav.layer) mientras dura.
+// Pasar de un campo a otro no lo suelta.
 const typing = (el: EventTarget | null) => el instanceof HTMLElement && el.matches("input:not([type=checkbox]), textarea, select");
 let releaseFocus: (() => void) | null = null;
 addEventListener("focusin", (e) => {
   if (!typing(e.target)) return;
-  document.documentElement.dataset.typing = "";
   releaseFocus ??= nav.layer(() => {
     releaseFocus = null;
     (document.activeElement as HTMLElement | null)?.blur();
@@ -44,7 +52,6 @@ addEventListener("focusin", (e) => {
 addEventListener("focusout", () => {
   setTimeout(() => {
     if (typing(document.activeElement)) return;
-    delete document.documentElement.dataset.typing;
     const release = releaseFocus;
     releaseFocus = null;
     release?.();

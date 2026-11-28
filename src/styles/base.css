@@ -545,7 +545,8 @@ table.list td {
   background: transparent;
 }
 
-/* Teclado abierto (main.ts): fuera lo que flota abajo, para no tapar el campo. */
+/* Teclado a la vista (main.ts, por el alto de la pantalla): fuera lo que flota abajo, para no
+   tapar el campo. Al cerrarse el teclado vuelve, aunque el campo siga con foco. */
 @media (max-width: 899px) {
   [data-typing] .tabs,
   [data-typing] .rest {
