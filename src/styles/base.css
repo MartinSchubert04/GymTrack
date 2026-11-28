@@ -28,6 +28,19 @@ body::before {
 #app {
   height: 100%;
 }
+/* En el APK (de borde a borde) y en la PWA instalada: lo que se scrollea no pasa por debajo
+   de la hora y la bateria (como en Haze). Sin barra de estado mide 0. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  height: env(safe-area-inset-top, 0px);
+  z-index: 55;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  pointer-events: none;
+}
 
 button {
   font: inherit;

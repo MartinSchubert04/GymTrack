@@ -1,8 +1,9 @@
 # CLAUDE.md
 
 GymTrack: a workout log for the phone, with a progress chart per exercise, records, a suggested load
-for the next session and exercise recommendations. An installable PWA (Svelte 5 + Vite), offline and
-local-first: the data lives in the browser's IndexedDB.
+for the next session and exercise recommendations. Svelte 5 + Vite, local-first (the data lives in
+IndexedDB), shipped two ways: an Android APK built with Tauri 2 (like Haze's mobile app) and an
+installable PWA.
 
 ## Where each decision lives
 
@@ -11,6 +12,7 @@ local-first: the data lives in the browser's IndexedDB.
 | What the app does and how to run it | `README.md` |
 | Stages, what's missing, discarded alternatives | `docs/PLAN.md` |
 | How the interface should look | `DESIGN.md` |
+| The APK: plugins, build, CI, signing | `docs/android.md` |
 | What each module does | header comment of each file in `src/lib/` and `src/components/` |
 
 ## Commands
@@ -20,6 +22,8 @@ npm run dev      # the app with live reload, also reachable from the LAN (phone,
 npm run check    # svelte-check
 npm run build    # production build in dist/ (with the service worker)
 npm run preview  # serve dist/ to test the offline mode
+npm run android:apk   # debug APK for arm64 (needs ANDROID_HOME and NDK_HOME, see docs/android.md)
+npm run android       # the app on the emulator or a phone, with live reload
 ```
 
 Before calling a change done: `npm run check` with no errors or warnings, `npm run build` passes,
@@ -39,10 +43,13 @@ bump the version, commit, tag, and push `main` and the tag.
   - `X.0.0` (major): breaks something that already exists (the stored data format without a
     migration in `store.svelte.ts` `normalize`, the backup format, removing a feature). Ask before
     bumping it.
-- **Where the version lives** (both the same): `package.json` and the `gymtrack` entries in
-  `package-lock.json` (careful with blind replacing: dependencies may have the same number).
-- **Commit**: `vX.Y.Z: <summary>` and in the body one line per change, in Spanish, ending
-  with the version (see `git log`). Tag `vX.Y.Z` on that commit.
+- **Where the version lives** (all the same): `package.json`, `src-tauri/tauri.conf.json`,
+  `src-tauri/Cargo.toml`, and the `gymtrack` entries in `package-lock.json` and
+  `src-tauri/Cargo.lock` (careful with blind replacing: dependencies may have the same number).
+  The CI builds the APK with the version from the tag.
+- **Commit**: `vX.Y.Z: <summary>`, a blank line, and in the body one line per change, in
+  Spanish, ending with the version (see `git log`). Tag `vX.Y.Z` on that commit: the tag makes
+  `android.yml` publish the APK in the GitHub Release.
 - Changes that are neither a fix nor a feature (docs, this file) are committed and pushed without a tag.
 
 ## Structure
@@ -64,8 +71,11 @@ src/lib/            logic without UI
 src/components/     reusable pieces (Sheet, Seg, Switch, charts, pickers, the set logger)
 src/views/          one per screen
 src/styles/         themes.css (variables per theme) and base.css (shared pieces)
-src/sw.js           service worker template (vite.config.ts fills the file list)
-public/             manifest and icons
+src/lib/native.ts   browser vs APK: saving files, the rest notification
+src/sw.js           service worker template (vite.config.ts fills the file list); not used in the APK
+public/             PWA manifest and icons
+src-tauri/          the Android app (Tauri 2): plugins only, gen/android committed (docs/android.md)
+.github/workflows/  ci.yml (check + web build), android.yml (APK, Release on tags)
 ```
 
 ## Project rules
@@ -85,6 +95,8 @@ public/             manifest and icons
 - **Exercise names are in English**, also custom ones and the ones recommended; the person can
   rename them. Recommendations come from `similar()` in `stats.ts` (same movement pattern =
   variant, same main muscle = alternative).
+- **Browser and APK.** Anything the Android WebView can't do (downloads, notifications, file
+  dialogs) goes through `src/lib/native.ts`, never directly in a component.
 - **Phone first.** Touch targets of at least 36 px, numeric keyboards (`inputmode`) on number
   fields, every sheet closes with the phone's Back button (`nav.layer`).
 - Docs in English; code comments and commit bodies in Spanish; interface text in English,
@@ -103,3 +115,6 @@ npm run dev
 Then open `http://localhost:5173` in Chrome on the emulator (through `adb reverse` it counts as
 localhost, so the service worker and notifications work). Screenshots:
 `adb exec-out screencap -p > shot.png`.
+
+For the APK: `npx tauri android build --debug --target x86_64 --apk` and `adb install -r` the
+result (the emulator is x86_64).

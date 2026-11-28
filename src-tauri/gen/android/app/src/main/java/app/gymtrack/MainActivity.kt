@@ -1,0 +1,16 @@
+package app.gymtrack
+
+import android.graphics.Color
+import android.os.Bundle
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
+
+class MainActivity : TauriActivity() {
+  override fun onCreate(savedInstanceState: Bundle?) {
+    // La app dibuja debajo de las barras del sistema (los margenes los pone el CSS con
+    // env(safe-area-inset-*)). Iconos claros: casi todos los temas son oscuros.
+    val bars = SystemBarStyle.dark(Color.TRANSPARENT)
+    enableEdgeToEdge(bars, bars)
+    super.onCreate(savedInstanceState)
+  }
+}

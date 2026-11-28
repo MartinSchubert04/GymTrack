@@ -7,6 +7,7 @@
   import { relDay } from "../lib/format";
   import { nav } from "../lib/nav.svelte";
   import { ask, rest, toast, unlockAudio } from "../lib/ui.svelte";
+  import { askNotifications } from "../lib/native";
   import type { Routine } from "../lib/types";
 
   const active = $derived(app.data.active);
@@ -34,7 +35,7 @@
 
   function start(r?: Routine) {
     unlockAudio();
-    if ("Notification" in window && Notification.permission === "default") Notification.requestPermission().catch(() => {});
+    askNotifications();
     startWorkout(r);
     scrollTo({ top: 0 });
   }

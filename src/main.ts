@@ -7,6 +7,7 @@ import App from "./App.svelte";
 import { app } from "./lib/store.svelte";
 import { nav } from "./lib/nav.svelte";
 import { applyTheme, rest } from "./lib/ui.svelte";
+import { isApp } from "./lib/native";
 
 await app.init();
 applyTheme(app.data.settings.theme);
@@ -31,6 +32,7 @@ addEventListener("focusout", () => {
 });
 
 // Service worker: la app abre sin conexion (en el gimnasio no siempre hay señal).
-if ("serviceWorker" in navigator && import.meta.env.PROD) {
+// En el APK no hace falta: los archivos ya estan en la app.
+if ("serviceWorker" in navigator && import.meta.env.PROD && !isApp()) {
   navigator.serviceWorker.register("./sw.js").catch(() => {});
 }

@@ -1,0 +1,7 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Base application theme. -->
+    <style name="Theme.gymtrack" parent="Theme.Material3.DayNight.NoActionBar">
+        <!-- Fondo oscuro mientras carga el WebView (el de la app por defecto). -->
+        <item name="android:windowBackground">@color/gymtrack_bg</item>
+    </style>
+</resources>

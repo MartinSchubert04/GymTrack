@@ -1,7 +1,8 @@
 <script lang="ts">
   // Inicio: la semana en numeros, constancia, volumen por musculo contra el rango
   // recomendado (con ejercicios para lo que va atrasado), records recientes y peso corporal.
-  import { Settings, Play, Flame, Trophy, Scale, ChevronRight, Upload, Sparkles } from "@lucide/svelte";
+  import { Settings, Play, Flame, Trophy, Scale, ChevronRight, Upload, Sparkles, Download } from "@lucide/svelte";
+  import { backupDue, daysSinceBackup, exportBackup } from "../lib/backup.svelte";
   import Heatmap from "../components/Heatmap.svelte";
   import { app } from "../lib/store.svelte";
   import { fw, unit } from "../lib/actions.svelte";
@@ -106,6 +107,18 @@
       </div>
       <span class="btn sm primary">Resume</span>
     </button>
+  {/if}
+
+  {#if backupDue()}
+    {@const d = daysSinceBackup()}
+    <div class="backup card">
+      <Download size={18} />
+      <div class="grow">
+        <b>Back up your workouts</b>
+        <div class="faint small">{d == null ? "No backup yet" : `Last backup ${d} days ago`} · the data lives only on this phone</div>
+      </div>
+      <button class="btn sm primary" onclick={exportBackup}>Export</button>
+    </div>
   {/if}
 
   {#if !wks.length}
@@ -256,6 +269,18 @@
     to {
       box-shadow: 0 0 0 7px color-mix(in srgb, var(--accent) 5%, transparent);
     }
+  }
+  .backup {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+    border-color: color-mix(in srgb, var(--warn) 35%, var(--line));
+  }
+  .backup > :global(svg) {
+    color: var(--warn);
+    flex: none;
   }
   .welcome {
     padding: 22px 20px;

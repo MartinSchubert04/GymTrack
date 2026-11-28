@@ -2,6 +2,7 @@
 // animaciones.
 import { cubicOut, backOut } from "svelte/easing";
 import { fade, fly, scale, slide } from "svelte/transition";
+import { cancelRest, isApp, scheduleRest } from "./native";
 import type { Theme } from "./types";
 
 // ---------- animaciones (duran 0 con "reducir animaciones") ----------
@@ -88,6 +89,7 @@ class Rest {
     clearInterval(this.tick);
     this.tick = setInterval(() => this.step(), 250);
     this.keep();
+    if (!this.fired) scheduleRest(endsAt, label);
   }
 
   add(seconds: number) {
@@ -95,12 +97,15 @@ class Rest {
     this.endsAt = Math.max(Date.now() + 1000, this.endsAt + seconds * 1000);
     this.total = Math.max(this.total + seconds, 1);
     this.keep();
+    scheduleRest(this.endsAt, this.label);
   }
 
-  stop() {
+  /** `skip`: la persona corto el descanso, asi que el aviso programado ya no va. */
+  stop(skip = true) {
     this.endsAt = 0;
     clearInterval(this.tick);
     this.keep();
+    if (skip) cancelRest();
   }
 
   // Si el celular cierra la pestaña entre sets, al volver el descanso sigue donde estaba.
@@ -125,13 +130,19 @@ class Rest {
   private step() {
     this.now = Date.now();
     if (this.left > 0 || this.fired) {
-      if (this.now - this.endsAt > 4000) this.stop();
+      // Terminado hace rato: se cierra la barra sin tocar el aviso (Android lo entrega aunque
+      // llegue unos segundos tarde).
+      if (this.now - this.endsAt > 4000) this.stop(false);
       return;
     }
     this.fired = true;
+    // Con la app a la vista alcanza con el pitido y la vibracion: fuera el aviso de Android.
+    if (!document.hidden) setTimeout(() => cancelRest(), 1500);
     beep();
     if (this.vibrate) navigator.vibrate?.([220, 120, 220]);
-    if (document.hidden && "Notification" in window && Notification.permission === "granted") {
+    // En el APK el aviso ya esta programado en Android (native.ts); en el navegador se
+    // muestra ahora si la pagina esta en segundo plano.
+    if (!isApp() && document.hidden && "Notification" in window && Notification.permission === "granted") {
       navigator.serviceWorker?.ready
         .then((r) => r.showNotification("Rest is over", { body: this.label || "Next set", tag: "rest", silent: false }))
         .catch(() => {});

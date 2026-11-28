@@ -1,17 +1,18 @@
 <script lang="ts">
   // Ajustes: unidades, tema, descanso, barra y discos, formula del 1RM, volumen objetivo,
-  // y datos (copia de seguridad, CSV, importar de Strong / Hevy, ejemplo, borrar).
+  // y datos. Exportar e importar van arriba de todo: es lo que hay que encontrar rapido.
   import { ArrowLeft, Download, Upload, FileSpreadsheet, Sparkles, Trash2, Bell, Check } from "@lucide/svelte";
   import Seg from "../components/Seg.svelte";
   import Switch from "../components/Switch.svelte";
   import { app, emptyData } from "../lib/store.svelte";
   import { fwIn, toKg, unit } from "../lib/actions.svelte";
-  import { clock, parseNum } from "../lib/format";
-  import { backupName, download, importCsv, toCsv } from "../lib/io";
+  import { clock, int, parseNum, relDay } from "../lib/format";
+  import { daysSinceBackup, exportBackup, exportCsv, importData } from "../lib/backup.svelte";
+  import { isApp } from "../lib/native";
   import { demoData } from "../lib/demo";
   import { nav } from "../lib/nav.svelte";
   import { THEMES, applyTheme, ask, toast } from "../lib/ui.svelte";
-  import type { Data, Unit } from "../lib/types";
+  import type { Unit } from "../lib/types";
 
   const s = $derived(app.data.settings);
 
@@ -30,51 +31,22 @@
     s.plates = s.plates.includes(p) ? s.plates.filter((x) => x !== p) : [...s.plates, p].sort((a, b) => b - a);
   }
 
-  let notif = $state(typeof Notification !== "undefined" ? Notification.permission : "denied");
+  // En el APK el permiso es el de Android (plugin de notificaciones); en el navegador, el web.
+  let notif = $state<NotificationPermission>(
+    !isApp() && typeof Notification !== "undefined" ? Notification.permission : "default",
+  );
+  if (isApp())
+    import("@tauri-apps/plugin-notification").then(async (n) => (notif = (await n.isPermissionGranted()) ? "granted" : "default"));
   async function askNotif() {
-    if (typeof Notification === "undefined") return;
-    notif = await Notification.requestPermission();
+    if (isApp()) {
+      const n = await import("@tauri-apps/plugin-notification");
+      notif = await n.requestPermission();
+    } else if (typeof Notification !== "undefined") notif = await Notification.requestPermission();
   }
 
-  let fileIn: HTMLInputElement;
   let csvUnit = $state<Unit>(app.data.settings.unit);
-  async function onFile(e: Event) {
-    const file = (e.currentTarget as HTMLInputElement).files?.[0];
-    (e.currentTarget as HTMLInputElement).value = "";
-    if (!file) return;
-    const text = await file.text();
-    try {
-      if (file.name.endsWith(".json") || text.trimStart().startsWith("{")) {
-        const d = JSON.parse(text) as Partial<Data>;
-        if (!Array.isArray(d.workouts)) throw new Error("Not a GymTrack backup");
-        const ok = await ask({
-          title: "Restore backup?",
-          body: `It has ${d.workouts.length} workouts. Your current data is replaced.`,
-          confirm: "Restore",
-          danger: true,
-        });
-        if (!ok) return;
-        app.replace(d);
-        applyTheme(app.data.settings.theme);
-        toast("Backup restored", "ok");
-      } else {
-        const exercises = app.data.exercises;
-        const res = importCsv(text, exercises, csvUnit);
-        const have = new Set(app.data.workouts.map((w) => `${w.start}|${w.name}`));
-        const fresh = res.workouts.filter((w) => !have.has(`${w.start}|${w.name}`));
-        const ok = await ask({
-          title: `Import from ${res.source === "hevy" ? "Hevy" : "Strong"}?`,
-          body: `${fresh.length} workouts to add${res.workouts.length - fresh.length ? ` (${res.workouts.length - fresh.length} already here)` : ""}${res.newExercises ? `, ${res.newExercises} new exercises (check their muscles in Exercises)` : ""}.`,
-          confirm: "Import",
-        });
-        if (!ok) return;
-        app.data.workouts = [...app.data.workouts, ...fresh].sort((a, b) => b.start - a.start);
-        toast(`Imported ${fresh.length} workouts`, "ok");
-      }
-    } catch (err) {
-      toast(err instanceof Error ? err.message : "Couldn't read the file", "bad", 4000);
-    }
-  }
+  const since = $derived(app.data.settings.lastBackup ? relDay(app.data.settings.lastBackup) : null);
+  const days = $derived(app.data.settings.lastBackup ? daysSinceBackup() : null);
 
   async function loadDemo() {
     if (app.data.workouts.length && !(await ask({ title: "Load sample data?", body: "Your workouts and body weight are replaced.", confirm: "Load", danger: true })))
@@ -102,6 +74,29 @@
     <h1 class="grow">Settings</h1>
   </div>
 
+  <div class="section-title">Your data</div>
+  <div class="card pad data">
+    <p class="muted small summary">
+      {int(app.data.workouts.length)} workouts · {int(total)} sets, stored on this phone only.
+      {#if since}Last backup {since.toLowerCase()}.{:else}No backup yet.{/if}
+    </p>
+    {#if days == null || days >= 14}
+      <p class="due small">Export a backup and keep it somewhere else (Drive, your PC): uninstalling the app deletes the data.</p>
+    {/if}
+    <div class="two">
+      <button class="btn primary lg" onclick={exportBackup}><Download size={18} /> Export backup</button>
+      <button class="btn lg" onclick={() => importData(csvUnit)}><Upload size={18} /> Import</button>
+    </div>
+    <p class="faint small">
+      Import takes a GymTrack backup (restores everything) or a CSV exported from Strong or Hevy (adds its workouts).
+    </p>
+    <div class="line">
+      <span class="grow small muted">Weights in Strong CSV files are in</span>
+      <Seg bind:value={csvUnit} options={[{ value: "kg", label: "kg" }, { value: "lb", label: "lb" }]} />
+    </div>
+    <button class="btn ghost sm csv" onclick={exportCsv}><FileSpreadsheet size={16} /> Export as CSV, one row per set</button>
+  </div>
+
   <div class="section-title">Appearance</div>
   <div class="card pad stack">
     <div class="themes">
@@ -116,7 +111,7 @@
         >
           <span class="preview" data-theme={t.id}><span class="sw" style="background: {t.swatch}"></span></span>
           <span>{t.label}</span>
-          {#if s.theme === t.id}<span class="ok pop-in"><Check size={12} strokeWidth={3} /></span>{/if}
+          {#if s.theme === t.id}<span class="picked pop-in"><Check size={12} strokeWidth={3} /></span>{/if}
         </button>
       {/each}
     </div>
@@ -186,24 +181,8 @@
     </div>
   </div>
 
-  <div class="section-title">Data</div>
+  <div class="section-title">More</div>
   <div class="card list">
-    <button class="tap" onclick={() => download(backupName("json"), JSON.stringify($state.snapshot(app.data)))}>
-      <Download size={18} />
-      <div class="grow"><b>Export backup</b><div class="faint small">Everything, as JSON. Restore it from Import.</div></div>
-    </button>
-    <button class="tap" onclick={() => download(backupName("csv"), toCsv(app.data), "text/csv")}>
-      <FileSpreadsheet size={18} />
-      <div class="grow"><b>Export CSV</b><div class="faint small">One row per set, for spreadsheets.</div></div>
-    </button>
-    <button class="tap" onclick={() => fileIn.click()}>
-      <Upload size={18} />
-      <div class="grow"><b>Import</b><div class="faint small">A GymTrack backup, or a CSV exported from Strong or Hevy.</div></div>
-    </button>
-    <div class="tap">
-      <span class="grow faint small">Weights in Strong CSV files are in</span>
-      <Seg bind:value={csvUnit} options={[{ value: "kg", label: "kg" }, { value: "lb", label: "lb" }]} />
-    </div>
     <button class="tap" onclick={loadDemo}>
       <Sparkles size={18} />
       <div class="grow"><b>Load sample data</b><div class="faint small">16 weeks of Upper / Lower, to try the charts.</div></div>
@@ -213,10 +192,9 @@
       <div class="grow"><b>Delete all data</b></div>
     </button>
   </div>
-  <input bind:this={fileIn} type="file" accept=".json,.csv,application/json,text/csv" hidden onchange={onFile} />
 
   <p class="faint about">
-    {app.data.workouts.length} workouts · {total} sets · stored on this device only. Export a backup now and then.
+    GymTrack · data stored on this device only
   </p>
 </div>
 
@@ -257,7 +235,7 @@
     height: 22px;
     border-radius: 50%;
   }
-  .ok {
+  .picked {
     position: absolute;
     top: -5px;
     right: -5px;
@@ -277,6 +255,10 @@
   }
   .line small {
     font-size: 12px;
+  }
+  /* El texto se achica y parte en lineas; lo de la derecha mantiene su ancho. */
+  .line > :global(:not(.grow)) {
+    flex: none;
   }
   .short {
     width: 96px;
@@ -303,6 +285,34 @@
   }
   .danger {
     color: var(--danger);
+  }
+  .data {
+    display: grid;
+    gap: 12px;
+  }
+  .data p {
+    margin: 0;
+    line-height: 1.5;
+  }
+  .summary {
+    font-size: 13.5px;
+  }
+  .due {
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    background: color-mix(in srgb, var(--warn) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent);
+  }
+  .two {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .csv {
+    justify-self: start;
+    padding-left: 0;
+    color: var(--text-2);
   }
   .about {
     font-size: 12.5px;

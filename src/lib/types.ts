@@ -127,6 +127,8 @@ export interface Settings {
   volumeMin: number;
   volumeMax: number;
   vibrate: boolean;
+  /** Ultima copia exportada (ms), para el aviso de Home. */
+  lastBackup?: number;
 }
 
 export interface Data {

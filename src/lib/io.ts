@@ -1,17 +1,8 @@
 // Exportar e importar: copia completa en JSON, CSV plano, y CSV de Strong y Hevy para
-// traerse el historial de esas apps.
+// traerse el historial de esas apps. Guardar el archivo lo hace native.ts (navegador o APK).
 import { fromUnit, dayKey } from "./format";
 import { uid } from "./store.svelte";
 import type { Data, Equipment, Exercise, Muscle, Pattern, SetKind, Unit, Workout } from "./types";
-
-export function download(name: string, text: string, type = "application/json") {
-  const url = URL.createObjectURL(new Blob([text], { type }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 
 export const backupName = (ext: string) => `gymtrack-${dayKey(Date.now())}.${ext}`;
 

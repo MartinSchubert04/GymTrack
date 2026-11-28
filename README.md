@@ -1,6 +1,10 @@
 <p align="center"><img src="docs/logo.svg" alt="GymTrack" width="360" /></p>
 
 [![CI](https://github.com/MartinSchubert04/GymTrack/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MartinSchubert04/GymTrack/actions/workflows/ci.yml)
+[![Android](https://github.com/MartinSchubert04/GymTrack/actions/workflows/android.yml/badge.svg)](https://github.com/MartinSchubert04/GymTrack/actions/workflows/android.yml)
+[![Release](https://img.shields.io/github/v/release/MartinSchubert04/GymTrack)](https://github.com/MartinSchubert04/GymTrack/releases/latest)
+![Android](https://img.shields.io/badge/Android-APK-3DDC84?logo=android)
+![Tauri 2](https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri)
 ![PWA](https://img.shields.io/badge/PWA-offline-5A0FC8?logo=pwa)
 ![Svelte 5](https://img.shields.io/badge/Svelte-5-FF3E00?logo=svelte)
 
@@ -22,22 +26,34 @@ stays on the device.
   and when adding exercises. Home suggests exercises for muscles below the weekly target.
 - **Routines:** Upper / Lower and Push / Pull / Legs included, editable; sets, rep range, RIR and
   rest per exercise. "Up next" picks the following day of the program.
-- **Rest timer:** starts when you check a set; vibrates, beeps and notifies.
+- **Rest timer:** starts when you check a set; vibrates, beeps and notifies (in the APK the
+  notification arrives with the phone locked).
 - **Home:** this week vs last week, week streak, a heatmap, weekly sets per muscle against the
   10–20 range and recent records.
 - **Body weight** with the 7-day average.
 - **Plate calculator**, kg or lb, four themes (Default, Haze, Warp, Paper).
 - **Your data:** JSON backup and restore, CSV export, and import from **Strong** and **Hevy**.
 
+## Install
+
+**Android:** download `GymTrack-X.Y.Z-android.apk` from the
+[latest Release](https://github.com/MartinSchubert04/GymTrack/releases/latest) on the phone and
+open it (Android asks to allow installing from that source). Every push to `main` also leaves a
+debug APK in the Android workflow run's artifacts.
+
+**Any phone, as a web app:** serve `dist/` over HTTPS, open it in Chrome or Safari and "Add to
+Home screen".
+
 ## How the data is stored
 
-Everything lives in the browser's IndexedDB on the phone, saved a moment after each change, and
+Everything lives in IndexedDB on the phone (the app's own storage in the APK, the browser's in the
+web version), saved a moment after each change, and
 the app asks the browser for persistent storage so it isn't cleared when space runs low. Weights
 are stored in kg; switching to lb only changes the display. Charts and records are computed from
 the sets, not stored.
 
-Uninstalling the app or clearing the browser's data deletes it: export a backup from Settings
-now and then.
+Uninstalling the app (or clearing the browser's data, for the web version) deletes it: export a
+backup from Settings now and then.
 
 ## Run it
 
@@ -50,5 +66,5 @@ npm run build     # dist/, static: any host works
 On the phone, open the URL in Chrome and use "Add to Home screen" (or "Install app"). The
 service worker only runs over HTTPS or on localhost.
 
-See `CLAUDE.md` for the project rules, `DESIGN.md` for the interface and `docs/PLAN.md` for what's
-next.
+Building the APK: `docs/android.md`. Project rules: `CLAUDE.md`. Interface: `DESIGN.md`. What's
+next: `docs/PLAN.md`.
