@@ -25,15 +25,29 @@ mount(App, { target: document.getElementById("app")! });
 // En el APK: busca una version nueva unos segundos despues de abrir.
 setTimeout(() => initUpdater(), 4000);
 
-// Con el teclado abierto la pantalla se achica y lo fijo abajo (pestañas, descanso) tapa el
-// campo que se esta editando: mientras haya un campo con foco, base.css lo esconde.
+// Editando un campo:
+// - el teclado achica la pantalla y lo fijo abajo (pestañas, descanso) taparia el campo:
+//   mientras haya un campo con foco, base.css lo esconde;
+// - Atras sale del campo (como cerrar una hoja) en vez de volver de pantalla o salir de la app:
+//   el foco ocupa un lugar en el historial (nav.layer) mientras dura. Pasar de un campo a otro
+//   no lo suelta.
 const typing = (el: EventTarget | null) => el instanceof HTMLElement && el.matches("input:not([type=checkbox]), textarea, select");
+let releaseFocus: (() => void) | null = null;
 addEventListener("focusin", (e) => {
-  if (typing(e.target)) document.documentElement.dataset.typing = "";
+  if (!typing(e.target)) return;
+  document.documentElement.dataset.typing = "";
+  releaseFocus ??= nav.layer(() => {
+    releaseFocus = null;
+    (document.activeElement as HTMLElement | null)?.blur();
+  });
 });
 addEventListener("focusout", () => {
   setTimeout(() => {
-    if (!typing(document.activeElement)) delete document.documentElement.dataset.typing;
+    if (typing(document.activeElement)) return;
+    delete document.documentElement.dataset.typing;
+    const release = releaseFocus;
+    releaseFocus = null;
+    release?.();
   });
 });
 

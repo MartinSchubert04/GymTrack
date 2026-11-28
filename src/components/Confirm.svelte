@@ -1,7 +1,12 @@
 <script lang="ts">
   // Confirmacion con el estilo de la app en vez del confirm() del navegador.
   import { TriangleAlert, CircleHelp } from "@lucide/svelte";
+  import { onMount } from "svelte";
   import { confirmState as c, fadeQuick, pop } from "../lib/ui.svelte";
+  import { nav } from "../lib/nav.svelte";
+
+  // Atras del celular cancela, como tocar afuera.
+  onMount(() => nav.layer(() => c.resolve?.(false)));
 </script>
 
 <svelte:window onkeydown={(e) => e.key === "Escape" && c.resolve?.(false)} />

@@ -86,6 +86,11 @@ Phone: content up to 880 px wide with 16 px gutters, a bottom tab bar (Home, His
 Body). With a workout running, Home gets a dot. Sub-pages (the workout in progress, exercise,
 saved workout, settings) stack on top with a Back arrow and the phone's Back button.
 
+**Back always undoes one step.** Each open thing takes a place in the history (`nav.layer`), and
+the phone's Back closes the top one: a focused field (leaves it), a dialog (Cancel), the day's
+delete mode, the ⚙ menu, a sheet, then the sub-page, then the tab (back to Home). Only Home with
+nothing open leaves the app.
+
 **The ⚙ on Home is a menu** (`components/GearMenu.svelte`, like Haze's): it turns and drops down
 Settings and, in the APK, Update (with the version or the download progress underneath).
 Long-running actions report through one toast that changes as they go (a spinner while busy:

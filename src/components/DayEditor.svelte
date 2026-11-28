@@ -62,6 +62,8 @@
   }
   $effect(() => {
     if (!armed) return;
+    // Atras esconde el tacho (vuelve a como estaba).
+    const release = nav.layer(() => (armed = false));
     const off = (e: Event) => {
       if (!(e.target as HTMLElement).closest(".trash")) armed = false;
     };
@@ -69,6 +71,7 @@
     return () => {
       clearTimeout(t);
       removeEventListener("pointerdown", off);
+      release();
     };
   });
 
