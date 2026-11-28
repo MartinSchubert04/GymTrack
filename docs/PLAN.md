@@ -23,7 +23,7 @@ Android emulator.
 | 4 | Recommendations | Similar exercises (variants by movement pattern, alternatives by main muscle) in the exercise page, in "Replace exercise" and in the picker; "Worth adding" on Home for muscles under the weekly target | Emulator | Done |
 | 5 | Home and body | Week stats, streak, heatmap, weekly sets per muscle with target band, recent records; body weight with 7-day average | Emulator | Done |
 | 6 | Data | JSON backup and restore, CSV export, Strong and Hevy CSV import, sample data | Import a real Strong and Hevy export | Code done; still needs testing with real exports |
-| 7 | PWA | Manifest, icons, service worker with the build's files, offline | `npm run preview` + airplane mode on the emulator | Done |
+| 7 | PWA | Manifest, icons, service worker with the build's files and `public/`, offline | `npm run preview` on the emulator, then the server stopped and the page reloaded: app, manifest and icons come from the cache | Done |
 
 ### Pending
 

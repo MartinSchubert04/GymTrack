@@ -22,10 +22,12 @@ self.addEventListener("fetch", (e) => {
   if (url.origin !== location.origin) return;
   // Navegacion: siempre index.html del cache (es una app de una sola pagina).
   if (e.request.mode === "navigate") {
-    e.respondWith(caches.match("./").then((r) => r || fetch(e.request)));
+    e.respondWith(caches.match("./", { ignoreVary: true }).then((r) => r || fetch(e.request)));
     return;
   }
-  e.respondWith(caches.match(e.request).then((r) => r || fetch(e.request)));
+  // ignoreVary: los modulos se piden con cabecera Origin y el servidor puede responder con
+  // "Vary: Origin"; sin esto el archivo cacheado no coincide y sin conexion no carga.
+  e.respondWith(caches.match(e.request, { ignoreVary: true }).then((r) => r || fetch(e.request)));
 });
 
 // Tocar la notificacion de descanso vuelve a la app.
