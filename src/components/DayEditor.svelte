@@ -2,7 +2,8 @@
   // Un dia de la rutina, editable en el lugar (en Home, sin entrar a otra pantalla): nombre
   // (tocarlo para cambiarlo), ejercicios con sets, rango de reps, RIR y descanso, agregar (+),
   // reemplazar (con las recomendaciones), mover y borrar. Start empieza el entrenamiento de ese
-  // dia. Mantener apretado el dia vibra y muestra el tacho para borrarlo.
+  // dia. Mantener apretado el dia vibra y muestra el tacho para borrarlo y el + para agregar
+  // ejercicios (el + tambien se ve con el dia vacio).
   import { ArrowDown, ArrowUp, Play, Plus, Repeat, Trash2 } from "@lucide/svelte";
   import ExercisePicker from "./ExercisePicker.svelte";
   import EquipIcon from "./EquipIcon.svelte";
@@ -58,14 +59,14 @@
       e.preventDefault();
       return;
     }
-    if (armed && !(e.target as HTMLElement).closest(".trash")) armed = false;
+    if (armed && !(e.target as HTMLElement).closest(".trash, .add")) armed = false;
   }
   $effect(() => {
     if (!armed) return;
     // Atras esconde el tacho (vuelve a como estaba).
     const release = nav.layer(() => (armed = false));
     const off = (e: Event) => {
-      if (!(e.target as HTMLElement).closest(".trash")) armed = false;
+      if (!(e.target as HTMLElement).closest(".trash, .add")) armed = false;
     };
     const t = setTimeout(() => addEventListener("pointerdown", off), 0);
     return () => {
@@ -178,9 +179,19 @@
     </div>
   {/each}
 
-  <div class="foot">
-    <button class="icon-btn add" aria-label="Add exercise" onclick={() => (adding = true)}><Plus size={20} /></button>
-  </div>
+  <!-- El + sale al mantener apretado el dia, junto con el tacho (o siempre si el dia esta vacio). -->
+  {#if armed || !day.items.length}
+    <div class="foot">
+      <button
+        class="icon-btn add pop-in"
+        aria-label="Add exercise"
+        onclick={() => {
+          armed = false;
+          adding = true;
+        }}><Plus size={20} /></button
+      >
+    </div>
+  {/if}
 </section>
 
 {#if adding}

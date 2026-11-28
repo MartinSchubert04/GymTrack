@@ -1,6 +1,6 @@
 [package]
 name = "gymtrack"
-version = "1.4.1"
+version = "1.4.2"
 description = "GymTrack para Android"
 edition = "2021"
 

@@ -102,8 +102,8 @@ the routine: one day under the other, **no cards**, each day separated by a thic
 (3 px). Each day is edited in place (`components/DayEditor.svelte`): tap the name to rename it;
 every exercise shows its equipment icon (`components/EquipIcon.svelte`: barbell, dumbbell, Smith,
 machine, cable, bodyweight) and has its sets, rep range, RIR and rest inline, plus replace
-(recommendations), move and remove; a round + adds exercises. Long-press a day: it vibrates and a
-red trash button replaces Start. Fields don't light up when focused (no colored border or ring). Nothing else goes on Home: the heatmap, weekly volume and records
+(recommendations), move and remove. Long-press a day: it vibrates, a red trash button replaces
+Start and a round + appears to add exercises (an empty day always shows the +). Fields don't light up when focused (no colored border or ring). Nothing else goes on Home: the heatmap, weekly volume and records
 live at the top of History.
 
 From 900 px: a 220 px sidebar like Ethereon's (logo, the five sections, Settings at the bottom)
