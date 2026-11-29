@@ -26,9 +26,20 @@ npm run android:apk   # debug APK for arm64 (needs ANDROID_HOME and NDK_HOME, se
 npm run android       # the app on the emulator or a phone, with live reload
 ```
 
-Before calling a change done: `npm run check` with no errors or warnings, `npm run build` passes,
-and the change was looked at on a phone-sized screen (the Android emulator, see "Testing on the
-emulator").
+Before calling a change done: `npm run check` with no errors or warnings and `npm run build` passes.
+Looking at the result is only for changes where a mistake is likely to show; see "Checking it
+visually".
+
+## Checking it visually
+
+The emulator is slow to boot and expensive (time and tokens): don't use it by default.
+
+- **Confident it's right** (small text, a value, logic covered by check/build): don't look at it.
+- **Needs a look** (layout, an icon, a new screen): headless Chrome at phone size, e.g.
+  `chrome --headless=new --window-size=412,915 --force-device-scale-factor=2 --screenshot=shot.png <url>`
+  against `npm run dev` / `npm run preview`, or a standalone HTML in the scratchpad for an SVG.
+- **Only on the emulator**: things that depend on Android or the APK (Back button, keyboard,
+  notifications, file saving, `native.ts`), or when the person asks for it.
 
 ## Versions: commit, tag and push
 
@@ -106,7 +117,7 @@ src-tauri/          the Android app (Tauri 2): plugins only, gen/android committ
 
 ## Testing on the emulator
 
-The AVD is `Medium_Phone` (Android SDK in `%LOCALAPPDATA%\Android\Sdk`).
+Only for the cases listed in "Checking it visually". The AVD is `Medium_Phone` (Android SDK in `%LOCALAPPDATA%\Android\Sdk`).
 
 ```powershell
 & "$env:LOCALAPPDATA\Android\Sdk\emulator\emulator.exe" -avd Medium_Phone
