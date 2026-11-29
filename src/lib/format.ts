@@ -74,10 +74,17 @@ export const shortDate = (t: number) =>
 
 export const monthYear = (t: number) => new Date(t).toLocaleDateString("en-US", { month: "long", year: "numeric" });
 
-export function duration(ms: number): string {
-  const m = Math.max(0, Math.round(ms / 60_000));
-  const h = Math.floor(m / 60);
-  return h ? `${h}h ${String(m % 60).padStart(2, "0")}m` : `${m}m`;
+/**
+ * Sets en una linea, como en una nota: "3×12 · 85 kg" si se repiten, "15·8·10 · 25·30·30 kg" si
+ * no. Sin peso, solo las reps.
+ */
+export function setsLine(sets: { weight: number | null; reps: number | null }[], u: Unit): string {
+  const same = (a: string[]) => a.every((x) => x === a[0]);
+  const reps = sets.map((s) => String(s.reps ?? 0));
+  const kg = sets.map((s) => w(s.weight ?? 0, u));
+  const r = same(reps) ? `${sets.length}×${reps[0]}` : reps.join("·");
+  if (kg.every((x) => x === "0")) return `${r} reps`;
+  return `${r} · ${same(kg) ? kg[0] : kg.join("·")} ${u}`;
 }
 
 /** Cronometro: 1:05:09 o 4:09. */

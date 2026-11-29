@@ -1,11 +1,11 @@
 <script lang="ts">
   // Historial: el resumen (constancia, volumen por musculo, records) y los entrenamientos por
-  // mes, con duracion, volumen, sets y records.
-  import { Clock, Dumbbell, Trophy, Search } from "@lucide/svelte";
+  // mes, con volumen, sets, records y cada ejercicio en una linea como en una nota.
+  import { Dumbbell, Trophy, Search } from "@lucide/svelte";
   import Overview from "../components/Overview.svelte";
   import { app } from "../lib/store.svelte";
   import { fw, unit } from "../lib/actions.svelte";
-  import { compact, duration, monthYear, relDay } from "../lib/format";
+  import { compact, monthYear, relDay, setsLine } from "../lib/format";
   import { prEvents, summary, working } from "../lib/stats";
   import { nav } from "../lib/nav.svelte";
 
@@ -65,18 +65,16 @@
             <span class="faint small">{relDay(w.start)}</span>
           </div>
           <div class="meta row">
-            <span><Clock size={13} /> {duration(s.duration)}</span>
             <span><Dumbbell size={13} /> {compact(+fw(s.volume))} {unit()}</span>
-            <span>{s.sets} sets</span>
+            <span>{s.sets} set{s.sets === 1 ? "" : "s"}</span>
             {#if prs}<span class="chip pr"><Trophy size={12} /> {prs}</span>{/if}
           </div>
           <ul>
             {#each w.entries.slice(0, 5) as e}
               {@const ws = working(e)}
-              {@const top = ws.reduce((a, b) => ((b.weight ?? 0) > (a?.weight ?? -1) ? b : a), ws[0])}
               <li>
-                <span class="grow ellipsis">{ws.length} × {app.exercise(e.exerciseId).name}</span>
-                {#if top}<span class="faint num">{top.weight ? `${fw(top.weight)} × ${top.reps}` : `${top.reps} reps`}</span>{/if}
+                <span class="grow ellipsis">{app.exercise(e.exerciseId).name}</span>
+                {#if ws.length}<span class="faint num sets">{setsLine(ws, unit())}</span>{/if}
               </li>
             {/each}
             {#if w.entries.length > 5}<li class="faint">+{w.entries.length - 5} more</li>{/if}
@@ -88,7 +86,7 @@
     <div class="empty">
       <Dumbbell size={30} />
       <h3>{q ? "Nothing found" : "No workouts yet"}</h3>
-      <p>{q ? "Try another exercise name." : "Finished workouts show up here."}</p>
+      <p>{q ? "Try another exercise name." : "Days you log on Home show up here."}</p>
     </div>
   {/each}
 </div>
@@ -137,5 +135,12 @@
   li {
     display: flex;
     gap: 10px;
+  }
+  .sets {
+    flex: none;
+    max-width: 60%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 </style>

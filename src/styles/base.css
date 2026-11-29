@@ -470,6 +470,17 @@ button.chip.on {
 .list > * + * {
   border-top: 1px solid var(--line);
 }
+/* Menu de acciones de un ejercicio (en una hoja): icono, texto, y en rojo lo que borra. */
+.menu .tap {
+  gap: 14px;
+  font-weight: 540;
+}
+.menu .tap:disabled {
+  opacity: 0.4;
+}
+.menu .danger {
+  color: var(--danger);
+}
 
 /* Aparicion escalonada: style="--i: n". */
 @keyframes rise {
@@ -548,8 +559,7 @@ table.list td {
 /* Teclado a la vista (main.ts, por el alto de la pantalla): fuera lo que flota abajo, para no
    tapar el campo. Al cerrarse el teclado vuelve, aunque el campo siga con foco. */
 @media (max-width: 899px) {
-  [data-typing] .tabs,
-  [data-typing] .rest {
+  [data-typing] .tabs {
     display: none !important;
   }
 }

@@ -8,7 +8,6 @@
     "dialog:allow-save",
     "dialog:allow-open",
     "fs:allow-write-text-file",
-    "fs:allow-read-text-file",
-    "notification:default"
+    "fs:allow-read-text-file"
   ]
 }

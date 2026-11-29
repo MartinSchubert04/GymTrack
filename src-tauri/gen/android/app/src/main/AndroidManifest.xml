@@ -1,13 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Vibrar al terminar el descanso y con cada record (navigator.vibrate). -->
+    <!-- Vibrar al mantener apretado un dia de la rutina (navigator.vibrate). -->
     <uses-permission android:name="android.permission.VIBRATE" />
-    <!-- El aviso de fin de descanso a horario: sin alarma exacta Android lo puede demorar
-         minutos. USE_EXACT_ALARM es el de las apps de alarmas y temporizadores (Android 13+);
-         en 12 se usa SCHEDULE_EXACT_ALARM. -->
-    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
-    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
     <!-- Instalar las versiones nuevas que baja Updater.kt. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 

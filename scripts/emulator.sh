@@ -46,7 +46,6 @@ case "${1:-}" in
     git -C "$ROOT" checkout -- src-tauri/gen/android/gradlew 2>/dev/null || true
     # adb.exe necesita la ruta de Windows (MSYS_NO_PATHCONV la deja como /c/...).
     "$ADB" install -r "$(cygpath -w "$GEN/app/build/outputs/apk/x86_64/debug/app-x86_64-debug.apk")"
-    "$ADB" shell pm grant app.gymtrack android.permission.POST_NOTIFICATIONS || true
     "$ADB" shell monkey -p app.gymtrack -c android.intent.category.LAUNCHER 1 >/dev/null
     ;;
   devtools)

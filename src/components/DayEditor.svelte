@@ -1,26 +1,49 @@
 <script lang="ts">
-  // Un dia de la rutina, editable en el lugar (en Home, sin entrar a otra pantalla): nombre
-  // (tocarlo para cambiarlo), ejercicios con sets, rango de reps, RIR y descanso, agregar (+),
-  // reemplazar (con las recomendaciones), mover y borrar. Start empieza el entrenamiento de ese
-  // dia. Mantener apretado el dia vibra y muestra el tacho para borrarlo y el + para agregar
-  // ejercicios (el + tambien se ve con el dia vacio).
-  import { ArrowDown, ArrowUp, Play, Plus, Repeat, Trash2 } from "@lucide/svelte";
+  // Un dia de la rutina en Home, que es tambien donde se anota lo que se hizo: cada ejercicio
+  // con sus sets (reps y peso de cada uno, lib/routines). Cambiar un numero anota el dia en el
+  // historial con fecha de hoy; Log lo anota sin tocar nada (si se repitio todo igual). El
+  // boton tachado marca un ejercicio como no hecho hoy: no entra al historial. El ⋮ de cada
+  // ejercicio tiene reemplazar (con las recomendaciones), discos, historial, mover y sacar.
+  // Mantener apretado el dia vibra y muestra el tacho para borrarlo y el + para agregar
+  // ejercicios (el + tambien se ve con el dia vacio). Tocar el nombre lo cambia.
+  import { ArrowDown, ArrowUp, Calculator, Check, EllipsisVertical, Info, Plus, Repeat, Strikethrough, Trash2 } from "@lucide/svelte";
   import ExercisePicker from "./ExercisePicker.svelte";
   import EquipIcon from "./EquipIcon.svelte";
+  import PlateCalc from "./PlateCalc.svelte";
+  import SetGrid from "./SetGrid.svelte";
+  import Sheet from "./Sheet.svelte";
   import { app } from "../lib/store.svelte";
-  import { clock, relDay } from "../lib/format";
-  import { begin, move, newItem } from "../lib/routines.svelte";
+  import { dayKey, relDay } from "../lib/format";
+  import { logDay, loggedToday, move, newItem, relog, skipped, unlog } from "../lib/routines.svelte";
   import { nav } from "../lib/nav.svelte";
-  import { ask } from "../lib/ui.svelte";
+  import { ask, toast } from "../lib/ui.svelte";
   import type { Routine } from "../lib/types";
 
   let { day, next, done }: { day: Routine; next: boolean; done?: number } = $props();
 
   let adding = $state(false);
   let swapping = $state<number | null>(null);
+  let menu = $state<number | null>(null);
+  let plates = $state<number | null | undefined>(undefined);
 
-  const RESTS = [45, 60, 75, 90, 120, 150, 180, 210, 240, 300];
-  const int = (v: string, min = 0) => Math.max(min, Math.round(+v || 0));
+  const logged = $derived(loggedToday(day));
+
+  function log() {
+    logDay(day);
+    if (loggedToday(day)) toast(`${day.name} logged for today`, "ok");
+    else toast("Enter the reps first", "bad");
+  }
+
+  async function removeLog() {
+    if (!(await ask({ title: "Remove today's log?", body: `${day.name} is taken out of History.`, confirm: "Remove", danger: true }))) return;
+    unlog(day);
+  }
+
+  function toggleSkip(i: number) {
+    const it = day.items[i];
+    it.skip = skipped(it) ? undefined : dayKey(Date.now());
+    relog(day);
+  }
 
   // ---- nombre: texto que se vuelve campo al tocarlo ----
   let editing = $state(false);
@@ -35,7 +58,7 @@
   let start: { x: number; y: number } | null = null;
   let swallowClick = false;
   function down(e: PointerEvent) {
-    if ((e.target as HTMLElement).closest("input, select")) return;
+    if ((e.target as HTMLElement).closest("input")) return;
     start = { x: e.clientX, y: e.clientY };
     clearTimeout(hold);
     hold = setTimeout(() => {
@@ -84,6 +107,9 @@
       return;
     app.data.routines = app.data.routines.filter((r) => r.id !== day.id);
   }
+
+  const menuItem = $derived(menu == null ? null : day.items[menu]);
+  const menuEx = $derived(menuItem ? app.exercise(menuItem.exerciseId) : null);
 </script>
 
 <section
@@ -108,6 +134,7 @@
         onblur={() => {
           day.name = day.name.trim() || "Day";
           editing = false;
+          relog(day);
         }}
         onkeydown={(e) => e.key === "Enter" && e.currentTarget.blur()}
       />
@@ -116,65 +143,36 @@
     {/if}
     {#if armed}
       <button class="btn sm trash pop-in" aria-label="Delete {day.name}" onclick={removeDay}><Trash2 size={16} /></button>
+    {:else if logged}
+      <button class="btn sm logged" onclick={removeLog}><Check size={14} strokeWidth={3} /> Logged</button>
     {:else}
-      <button class="btn sm {next ? 'primary' : ''}" disabled={!day.items.length} onclick={() => begin(day)}>
-        <Play size={14} /> Start
-      </button>
+      <button class="btn sm {next ? 'primary' : ''}" disabled={!day.items.length} onclick={log}>Log</button>
     {/if}
   </header>
   <div class="meta">
-    {#if next}<span class="up">Up next</span> ·{/if}
+    {#if next && !logged}<span class="up">Up next</span> ·{/if}
     {day.items.length} exercise{day.items.length === 1 ? "" : "s"} · {done ? relDay(done) : "not done yet"}
   </div>
 
   {#each day.items as it, i (it.id)}
-    <div class="ex">
+    {@const off = skipped(it)}
+    <div class="ex" class:off>
       <div class="row">
         <EquipIcon equipment={app.exercise(it.exerciseId).equipment} />
         <button class="exname grow ellipsis" onclick={() => nav.push({ name: "exercise", id: it.exerciseId })}>
           {app.exercise(it.exerciseId).name}
         </button>
-        <button class="icon-btn" aria-label="Replace" onclick={() => (swapping = i)}><Repeat size={15} /></button>
-        <button class="icon-btn" aria-label="Move up" disabled={i === 0} onclick={() => move(day.items, i, -1)}><ArrowUp size={15} /></button>
-        <button class="icon-btn" aria-label="Move down" disabled={i === day.items.length - 1} onclick={() => move(day.items, i, 1)}
-          ><ArrowDown size={15} /></button
+        <button
+          class="icon-btn skip"
+          class:on={off}
+          aria-label={off ? "Mark as done today" : "Mark as not done today"}
+          aria-pressed={off}
+          onclick={() => toggleSkip(i)}><Strikethrough size={16} /></button
         >
-        <button class="icon-btn del" aria-label="Remove" onclick={() => day.items.splice(i, 1)}><Trash2 size={15} /></button>
+        <button class="icon-btn" aria-label="Exercise options" onclick={() => (menu = i)}><EllipsisVertical size={17} /></button>
       </div>
-      <div class="params">
-        <label>
-          <span>Sets</span>
-          <input class="num" inputmode="numeric" value={it.sets} onchange={(e) => (it.sets = int(e.currentTarget.value, 1))} />
-        </label>
-        <label>
-          <span>Reps</span>
-          <div class="range">
-            <input class="num" inputmode="numeric" value={it.repMin} onchange={(e) => (it.repMin = int(e.currentTarget.value, 1))} />
-            <i>–</i>
-            <input
-              class="num"
-              inputmode="numeric"
-              value={it.repMax}
-              onchange={(e) => (it.repMax = Math.max(it.repMin, int(e.currentTarget.value, 1)))}
-            />
-          </div>
-        </label>
-        <label>
-          <span>RIR</span>
-          <input
-            class="num"
-            inputmode="numeric"
-            placeholder="–"
-            value={it.rir ?? ""}
-            onchange={(e) => (it.rir = e.currentTarget.value === "" ? null : int(e.currentTarget.value))}
-          />
-        </label>
-        <label>
-          <span>Rest</span>
-          <select bind:value={it.rest}>
-            {#each RESTS as s}<option value={s}>{clock(s)}</option>{/each}
-          </select>
-        </label>
+      <div class="sets">
+        <SetGrid sets={it.sets} add={() => it.sets.push({ ...(it.sets.at(-1) ?? { weight: null, reps: null }) })} onchange={() => logDay(day)} />
       </div>
     </div>
   {/each}
@@ -204,17 +202,78 @@
     onclose={() => (adding = false)}
   />
 {/if}
+
+{#if menu != null && menuItem && menuEx}
+  <Sheet title={menuEx.name} onclose={() => (menu = null)}>
+    <div class="card list menu">
+      <button
+        class="tap"
+        onclick={() => {
+          swapping = menu;
+          menu = null;
+        }}><Repeat size={18} /> <span class="grow">Replace exercise</span><span class="faint">Variants first</span></button
+      >
+      <button
+        class="tap"
+        onclick={() => {
+          plates = Math.max(0, ...menuItem.sets.map((s) => s.weight ?? 0)) || null;
+          menu = null;
+        }}><Calculator size={18} /> <span class="grow">Plate calculator</span></button
+      >
+      <button
+        class="tap"
+        onclick={() => {
+          const id = menuEx.id;
+          menu = null;
+          nav.push({ name: "exercise", id });
+        }}><Info size={18} /> <span class="grow">History and charts</span></button
+      >
+      <button
+        class="tap"
+        disabled={menu === 0}
+        onclick={() => {
+          move(day.items, menu!, -1);
+          menu = null;
+          relog(day);
+        }}><ArrowUp size={18} /> <span class="grow">Move up</span></button
+      >
+      <button
+        class="tap"
+        disabled={menu === day.items.length - 1}
+        onclick={() => {
+          move(day.items, menu!, 1);
+          menu = null;
+          relog(day);
+        }}><ArrowDown size={18} /> <span class="grow">Move down</span></button
+      >
+      <button
+        class="tap danger"
+        onclick={() => {
+          day.items.splice(menu!, 1);
+          menu = null;
+          relog(day);
+        }}><Trash2 size={18} /> <span class="grow">Remove from {day.name}</span></button
+      >
+    </div>
+  </Sheet>
+{/if}
+
 {#if swapping != null}
   <ExercisePicker
     title="Replace exercise"
     single
     similarTo={app.exercise(day.items[swapping].exerciseId)}
     onpick={(ids) => {
-      day.items[swapping!].exerciseId = ids[0];
+      day.items[swapping!] = newItem(ids[0]);
       swapping = null;
+      relog(day);
     }}
     onclose={() => (swapping = null)}
   />
+{/if}
+
+{#if plates !== undefined}
+  <PlateCalc kg={plates} onclose={() => (plates = undefined)} />
 {/if}
 
 <style>
@@ -246,7 +305,7 @@
     border-radius: 0;
     border-bottom: 1px solid var(--line-strong);
   }
-  /* Mantener apretado: el dia tiembla un poco y el tacho reemplaza a Start. */
+  /* Mantener apretado: el dia tiembla un poco y el tacho reemplaza a Log. */
   .armed header {
     animation: wiggle 0.3s ease;
   }
@@ -264,6 +323,11 @@
     border-color: transparent;
     width: 44px;
     padding: 0;
+  }
+  .logged {
+    color: var(--ok);
+    border-color: color-mix(in srgb, var(--ok) 45%, var(--line));
+    background: color-mix(in srgb, var(--ok) 10%, transparent);
   }
   .meta {
     font-size: 12.5px;
@@ -292,51 +356,24 @@
     min-width: 0;
   }
   .icon-btn {
-    width: 32px;
-    height: 32px;
+    width: 36px;
+    height: 36px;
     color: var(--text-3);
   }
-  .icon-btn:disabled {
-    opacity: 0.3;
-  }
-  .del:hover {
-    color: var(--danger);
-  }
-  .params {
-    display: grid;
-    grid-template-columns: 52px 1.4fr 52px 1.1fr;
-    gap: 8px;
+  .sets {
     margin-top: 4px;
   }
-  .params label {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-  }
-  .params label > span {
-    font-size: 11px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+  /* No hecho hoy: tachado y apagado, como en la nota. */
+  .off .exname {
+    text-decoration: line-through;
     color: var(--text-3);
   }
-  .params input,
-  .params select {
-    height: 36px;
-    font-size: 14px;
+  .off .sets {
+    opacity: 0.4;
   }
-  .params input {
-    text-align: center;
-    padding: 0 4px;
-  }
-  .range {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-  }
-  .range i {
-    font-style: normal;
-    color: var(--text-3);
+  .skip.on {
+    color: var(--warn);
+    background: color-mix(in srgb, var(--warn) 14%, transparent);
   }
   .foot {
     margin-top: 6px;

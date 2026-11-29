@@ -1,9 +1,9 @@
 # CLAUDE.md
 
-GymTrack: a workout log for the phone, with a progress chart per exercise, records, a suggested load
-for the next session and exercise recommendations. Svelte 5 + Vite, local-first (the data lives in
-IndexedDB), shipped two ways: an Android APK built with Tauri 2 (like Haze's mobile app) and an
-installable PWA.
+GymTrack: a workout log for the phone, logged like a note (each set's reps and weight, right on
+the routine), with a progress chart per exercise, records, a stopwatch and exercise
+recommendations. Svelte 5 + Vite, local-first (the data lives in IndexedDB), shipped two ways: an
+Android APK built with Tauri 2 (like Haze's mobile app) and an installable PWA.
 
 ## Where each decision lives
 
@@ -71,20 +71,21 @@ src/lib/            logic without UI
   store.svelte.ts   app state, autosave to IndexedDB, normalize() for old or imported data
   db.ts             IndexedDB (one document), persistent storage
   library.ts        exercise library (with movement pattern) and starter routines
-  stats.ts          e1RM, sessions, records, rep maxes, weekly volume, load suggestion,
-                    similar exercises
-  actions.svelte.ts start / finish a workout, new sets and entries, unit helpers
+  stats.ts          e1RM, sessions, records, rep maxes, weekly volume, similar exercises
+  actions.svelte.ts new sets and entries (from last time), routine from a workout, unit helpers
   io.ts             JSON backup, CSV export, Strong and Hevy CSV import
   demo.ts           sample data (16 weeks of Upper / Lower)
   format.ts         units, numbers, dates
   nav.svelte.ts     tabs, page stack and the phone's Back button
-  ui.svelte.ts      toasts, confirm, rest timer, themes, motion
-src/lib/routines.svelte.ts  the routine on Home (days, next day, start), body weight of the day
-src/components/     reusable pieces (Sheet, Seg, Switch, charts, pickers, the set logger,
+  ui.svelte.ts      toasts, confirm, themes, motion
+  stopwatch.svelte.ts the Stopwatch tab (keeps counting with the app closed)
+src/lib/routines.svelte.ts  the routine on Home and logging it (a change logs the day for today),
+                    next day, body weight of the day
+src/components/     reusable pieces (Sheet, Seg, Switch, charts, pickers, SetGrid for the sets,
                     DayEditor for a routine day, Overview for the top of History)
 src/views/          one per screen
 src/styles/         themes.css (variables per theme) and base.css (shared pieces)
-src/lib/native.ts   browser vs APK: saving files, the rest notification
+src/lib/native.ts   browser vs APK: saving and opening files
 src/sw.js           service worker template (vite.config.ts fills the file list); not used in the APK
 public/             PWA manifest and icons
 src-tauri/          the Android app (Tauri 2): plugins only, gen/android committed (docs/android.md)
@@ -108,8 +109,8 @@ src-tauri/          the Android app (Tauri 2): plugins only, gen/android committ
 - **Exercise names are in English**, also custom ones and the ones recommended; the person can
   rename them. Recommendations come from `similar()` in `stats.ts` (same movement pattern =
   variant, same main muscle = alternative).
-- **Browser and APK.** Anything the Android WebView can't do (downloads, notifications, file
-  dialogs) goes through `src/lib/native.ts`, never directly in a component.
+- **Browser and APK.** Anything the Android WebView can't do (downloads, file dialogs) goes
+  through `src/lib/native.ts`, never directly in a component.
 - **Phone first.** Touch targets of at least 36 px, numeric keyboards (`inputmode`) on number
   fields, every sheet closes with the phone's Back button (`nav.layer`).
 - Docs in English; code comments and commit bodies in Spanish; interface text in English,
@@ -126,7 +127,7 @@ npm run dev
 ```
 
 Then open `http://localhost:5173` in Chrome on the emulator (through `adb reverse` it counts as
-localhost, so the service worker and notifications work). Screenshots:
+localhost, so the service worker works). Screenshots:
 `adb exec-out screencap -p > shot.png`.
 
 For the APK: `npx tauri android build --debug --target x86_64 --apk` and `adb install -r` the

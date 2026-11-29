@@ -1,6 +1,6 @@
 // Lo que cambia entre el navegador y el APK (Tauri). El WebView de Android no descarga
-// archivos ni muestra notificaciones web: ahi se usan los plugins de Tauri. En el navegador
-// todo sigue como antes. Los plugins se cargan solo dentro del APK.
+// archivos ni abre el selector de archivos web: ahi se usan los plugins de Tauri. En el
+// navegador todo sigue como antes. Los plugins se cargan solo dentro del APK.
 
 export const isApp = () => typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
@@ -52,50 +52,4 @@ export async function pickFile(exts: string[]): Promise<{ name: string; text: st
     input.oncancel = () => resolve(null);
     input.click();
   });
-}
-
-// ---------- notificacion del descanso ----------
-
-const REST_ID = 1001;
-let ready: Promise<boolean> | null = null;
-
-/** Pide permiso una vez y crea el canal (en Android 8+ el sonido y la vibracion son del canal). */
-function prepare(): Promise<boolean> {
-  ready ??= (async () => {
-    const n = await import("@tauri-apps/plugin-notification");
-    let ok = await n.isPermissionGranted();
-    if (!ok) ok = (await n.requestPermission()) === "granted";
-    if (ok)
-      await n
-        .createChannel({ id: "rest", name: "Rest timer", importance: n.Importance.High, vibration: true })
-        .catch(() => {});
-    return ok;
-  })().catch(() => false);
-  return ready;
-}
-
-/** Programa el aviso de fin de descanso: llega aunque la app este en segundo plano. */
-export async function scheduleRest(at: number, body: string) {
-  if (!isApp() || !(await prepare())) return;
-  const n = await import("@tauri-apps/plugin-notification");
-  await n.cancel([REST_ID]).catch(() => {});
-  n.sendNotification({
-    id: REST_ID,
-    channelId: "rest",
-    title: "Rest is over",
-    body: body || "Next set",
-    schedule: n.Schedule.at(new Date(at), false, true),
-  });
-}
-
-export async function cancelRest() {
-  if (!isApp()) return;
-  const n = await import("@tauri-apps/plugin-notification");
-  await n.cancel([REST_ID]).catch(() => {});
-}
-
-/** Al empezar a entrenar: pedir el permiso de notificaciones ahi y no en medio de un set. */
-export function askNotifications() {
-  if (isApp()) prepare();
-  else if ("Notification" in window && Notification.permission === "default") Notification.requestPermission().catch(() => {});
 }

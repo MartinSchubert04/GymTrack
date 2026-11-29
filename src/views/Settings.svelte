@@ -1,14 +1,12 @@
 <script lang="ts">
-  // Ajustes: unidades, tema, descanso, barra y discos, formula del 1RM, volumen objetivo,
-  // y datos. Exportar e importar van arriba de todo: es lo que hay que encontrar rapido.
-  import { ArrowLeft, Download, Upload, FileSpreadsheet, Trash2, Bell, Check } from "@lucide/svelte";
+  // Ajustes: unidades, tema, barra y discos, formula del 1RM, volumen objetivo y datos.
+  // Exportar e importar van arriba de todo: es lo que hay que encontrar rapido.
+  import { ArrowLeft, Download, Upload, FileSpreadsheet, Trash2, Check } from "@lucide/svelte";
   import Seg from "../components/Seg.svelte";
-  import Switch from "../components/Switch.svelte";
   import { app, emptyData } from "../lib/store.svelte";
   import { fwIn, toKg, unit } from "../lib/actions.svelte";
-  import { clock, int, parseNum, relDay } from "../lib/format";
+  import { int, parseNum, relDay } from "../lib/format";
   import { daysSinceBackup, exportBackup, exportCsv, importData } from "../lib/backup.svelte";
-  import { isApp } from "../lib/native";
   import { nav } from "../lib/nav.svelte";
   import { THEMES, applyTheme, ask, toast } from "../lib/ui.svelte";
   import type { Unit } from "../lib/types";
@@ -17,7 +15,6 @@
 
   const PLATES_KG = [25, 20, 15, 10, 5, 2.5, 1.25, 0.5];
   const PLATES_LB = [45, 35, 25, 10, 5, 2.5, 1.25];
-  const RESTS = [60, 90, 120, 150, 180, 240];
 
   function setUnit(u: Unit) {
     if (u === s.unit) return;
@@ -28,19 +25,6 @@
 
   function togglePlate(p: number) {
     s.plates = s.plates.includes(p) ? s.plates.filter((x) => x !== p) : [...s.plates, p].sort((a, b) => b - a);
-  }
-
-  // En el APK el permiso es el de Android (plugin de notificaciones); en el navegador, el web.
-  let notif = $state<NotificationPermission>(
-    !isApp() && typeof Notification !== "undefined" ? Notification.permission : "default",
-  );
-  if (isApp())
-    import("@tauri-apps/plugin-notification").then(async (n) => (notif = (await n.isPermissionGranted()) ? "granted" : "default"));
-  async function askNotif() {
-    if (isApp()) {
-      const n = await import("@tauri-apps/plugin-notification");
-      notif = await n.requestPermission();
-    } else if (typeof Notification !== "undefined") notif = await Notification.requestPermission();
   }
 
   let csvUnit = $state<Unit>(app.data.settings.unit);
@@ -115,12 +99,6 @@
       <Seg value={s.unit} onchange={setUnit} options={[{ value: "kg", label: "kg" }, { value: "lb", label: "lb" }]} />
     </div>
     <div class="line">
-      <span class="grow">Default rest<br /><small class="faint">Routines can set their own</small></span>
-      <select class="short" bind:value={s.restDefault}>
-        {#each RESTS as r}<option value={r}>{clock(r)}</option>{/each}
-      </select>
-    </div>
-    <div class="line">
       <span class="grow">Estimated 1RM formula</span>
       <Seg bind:value={s.formula} options={[{ value: "epley", label: "Epley" }, { value: "brzycki", label: "Brzycki" }]} />
     </div>
@@ -134,17 +112,6 @@
         value={s.volumeMax}
         onchange={(e) => (s.volumeMax = Math.max(s.volumeMin + 1, +e.currentTarget.value || 0))}
       />
-    </div>
-    <div class="line">
-      <span class="grow">Vibrate on rest end and records</span>
-      <Switch bind:checked={s.vibrate} />
-    </div>
-    <div class="line">
-      <span class="grow">Rest notifications<br /><small class="faint">When the app is in the background</small></span>
-      {#if notif === "granted"}<span class="chip ok">On</span>{:else if notif === "denied"}<span class="chip">Blocked</span>{:else}<button
-          class="btn sm"
-          onclick={askNotif}><Bell size={15} /> Allow</button
-        >{/if}
     </div>
   </div>
 

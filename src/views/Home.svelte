@@ -1,15 +1,14 @@
 <script lang="ts">
-  // Home, la pantalla principal: arriba lo importante (entrenamiento en curso, la semana en una
-  // linea, la racha) y el peso del dia; debajo la rutina, dia por dia, editable en el lugar.
-  import { Flame, Plus, Play, Check } from "@lucide/svelte";
+  // Home, la pantalla principal: arriba la semana en una linea (con la racha) y el peso del
+  // dia; debajo la rutina, dia por dia, donde tambien se anota lo que se hizo.
+  import { Flame, Plus, Check } from "@lucide/svelte";
   import DayEditor from "../components/DayEditor.svelte";
   import GearMenu from "../components/GearMenu.svelte";
   import { app } from "../lib/store.svelte";
   import { fw, fwIn, toKg, unit } from "../lib/actions.svelte";
-  import { clock, compact, dayKey, parseNum, weekStart } from "../lib/format";
+  import { compact, dayKey, parseNum, weekStart } from "../lib/format";
   import { summary, weekStreak } from "../lib/stats";
-  import { addDay, begin, lastDone, logBody, nextDayId } from "../lib/routines.svelte";
-  import { nav } from "../lib/nav.svelte";
+  import { addDay, lastDone, logBody, nextDayId } from "../lib/routines.svelte";
 
   const wks = $derived(app.data.workouts);
   const thisWeek = weekStart(Date.now());
@@ -40,13 +39,6 @@
 
   const done = $derived(lastDone());
   const next = $derived(nextDayId());
-
-  let now = $state(Date.now());
-  $effect(() => {
-    if (!app.data.active) return;
-    const t = setInterval(() => (now = Date.now()), 1000);
-    return () => clearInterval(t);
-  });
 </script>
 
 <div class="page">
@@ -57,14 +49,6 @@
     </div>
     <GearMenu />
   </div>
-
-  {#if app.data.active}
-    <button class="resume" onclick={() => nav.push({ name: "active" })}>
-      <span class="dot"></span>
-      <span class="grow"><b>{app.data.active.name}</b> <span class="faint num">· {clock((now - app.data.active.start) / 1000)}</span></span>
-      <span class="btn sm primary">Resume</span>
-    </button>
-  {/if}
 
   <div class="facts">
     <span><b class="num">{week.n}</b> workouts</span>
@@ -103,43 +87,17 @@
     {:else}
       <div class="empty">
         <h3>Build your routine</h3>
-        <p>Add a day, name it and add its exercises. Everything is edited right here.</p>
+        <p>Add a day, name it and add its exercises with their reps and weights. Changing a number logs the day for today.</p>
       </div>
     {/each}
   </div>
 
   <div class="actions">
     <button class="btn" onclick={() => addDay()}><Plus size={16} /> Add day</button>
-    <button class="btn ghost" onclick={() => begin()}><Play size={15} /> Empty workout</button>
   </div>
 </div>
 
 <style>
-  .resume {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-    padding: 10px 12px;
-    margin-bottom: 12px;
-    text-align: left;
-    border-radius: var(--radius);
-    background: color-mix(in srgb, var(--accent) 10%, var(--panel));
-    border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line));
-  }
-  .dot {
-    width: 9px;
-    height: 9px;
-    flex: none;
-    border-radius: 50%;
-    background: var(--accent);
-    animation: breathe 1.6s ease-in-out infinite alternate;
-  }
-  @keyframes breathe {
-    to {
-      box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 10%, transparent);
-    }
-  }
   .facts {
     display: flex;
     flex-wrap: wrap;

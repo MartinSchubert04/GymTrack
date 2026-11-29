@@ -70,30 +70,32 @@ export interface Entry {
   exerciseId: string;
   note: string;
   sets: WorkSet[];
-  /** Objetivo que vino de la rutina, para sugerir la carga. */
-  target?: { repMin: number; repMax: number; rir: number | null; rest: number };
 }
 
 export interface Workout {
   id: string;
   name: string;
-  /** ms desde epoch. */
+  /** ms desde epoch: cuando se anoto el dia por primera vez. */
   start: number;
+  /** Ultima vez que se actualizo desde la rutina. */
   end: number | null;
   routineId: string | null;
   note: string;
   entries: Entry[];
 }
 
+/** Un set de la rutina: lo que se hizo (o se va a hacer) la proxima vez. Peso en kg. */
+export interface PlanSet {
+  weight: number | null;
+  reps: number | null;
+}
+
 export interface RoutineItem {
   id: string;
   exerciseId: string;
-  sets: number;
-  repMin: number;
-  repMax: number;
-  rir: number | null;
-  /** Descanso en segundos. */
-  rest: number;
+  sets: PlanSet[];
+  /** Dia (YYYY-MM-DD) en que se marco como no hecho: ese dia no entra al historial. */
+  skip?: string;
 }
 
 export interface Routine {
@@ -102,6 +104,8 @@ export interface Routine {
   /** Agrupa rutinas de un mismo programa (Upper / Lower, PPL). */
   program: string;
   items: RoutineItem[];
+  /** El entrenamiento del historial que se anoto hoy desde este dia (se actualiza al editar). */
+  log?: { date: string; workoutId: string };
 }
 
 export interface BodyEntry {
@@ -118,7 +122,6 @@ export type Formula = "epley" | "brzycki";
 export interface Settings {
   unit: Unit;
   theme: Theme;
-  restDefault: number;
   barKg: number;
   /** Discos disponibles por lado, en la unidad elegida. */
   plates: number[];
@@ -126,7 +129,6 @@ export interface Settings {
   /** Sets semanales por musculo: rango recomendado. */
   volumeMin: number;
   volumeMax: number;
-  vibrate: boolean;
   /** Ultima copia exportada (ms), para el aviso de Home. */
   lastBackup?: number;
 }
@@ -138,6 +140,4 @@ export interface Data {
   routines: Routine[];
   body: BodyEntry[];
   settings: Settings;
-  /** Entrenamiento en curso (no esta en workouts hasta terminarlo). */
-  active: Workout | null;
 }

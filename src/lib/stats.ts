@@ -1,7 +1,7 @@
-// Calculos sobre el historial: 1RM estimado, series por ejercicio, records, volumen semanal,
-// sugerencia de carga (doble progresion) y ejercicios parecidos.
+// Calculos sobre el historial: 1RM estimado, series por ejercicio, records, volumen semanal
+// y ejercicios parecidos.
 import { weekStart, dayKey } from "./format";
-import type { Entry, Exercise, Formula, Muscle, Settings, WorkSet, Workout } from "./types";
+import type { Entry, Exercise, Formula, Muscle, WorkSet, Workout } from "./types";
 
 export function e1rm(weight: number, reps: number, f: Formula = "epley"): number {
   if (!(weight > 0) || !(reps > 0)) return 0;
@@ -165,7 +165,7 @@ export function repMaxes(list: Session[]): { reps: number; weight: number; start
   return out;
 }
 
-/** Ultima vez que se hizo el ejercicio antes de `before`: sus sets, para la columna Previous. */
+/** Ultima vez que se hizo el ejercicio antes de `before`: sus sets, para arrancar con esos. */
 export function previous(workouts: Workout[], exerciseId: string, before: number): Entry | null {
   for (const wk of workouts) {
     if (wk.start >= before) continue;
@@ -179,7 +179,6 @@ export interface WorkoutSummary {
   sets: number;
   volume: number;
   reps: number;
-  duration: number;
 }
 
 export function summary(wk: Workout): WorkoutSummary {
@@ -192,7 +191,7 @@ export function summary(wk: Workout): WorkoutSummary {
       reps += s.reps ?? 0;
       volume += (s.weight ?? 0) * (s.reps ?? 0);
     }
-  return { sets, volume, reps, duration: (wk.end ?? Date.now()) - wk.start };
+  return { sets, volume, reps };
 }
 
 /** Sets por musculo en la semana que empieza en `from` (secundarios cuentan 0.5). */
@@ -237,66 +236,6 @@ export function weekStreak(workouts: Workout[], now = Date.now()): number {
     wk = weekStart(wk - 3 * 86_400_000);
   }
   return n;
-}
-
-// ---------- sugerencia de carga ----------
-
-/** Cuanto subir segun equipo y musculo (en kg, o lb si la unidad es lb). */
-export function increment(ex: Exercise, s: Settings): number {
-  const lower = ["quads", "hamstrings", "glutes"].includes(ex.muscle) || ex.pattern === "hinge";
-  if (s.unit === "lb") return ex.equipment === "barbell" && lower ? 10 : 5;
-  if (ex.equipment === "barbell") return lower ? 5 : 2.5;
-  if (ex.equipment === "dumbbell") return 2;
-  return 2.5;
-}
-
-export interface Suggestion {
-  weight: number; // kg
-  reps: number;
-  why: string;
-}
-
-/**
- * Doble progresion (como en los programas de Jeff Nippard): con todos los sets de trabajo
- * en el tope del rango de reps, sube la carga y vuelve al piso del rango; si no, misma
- * carga y una rep mas.
- */
-export function suggest(
-  ex: Exercise,
-  prev: Entry | null,
-  target: Entry["target"],
-  s: Settings,
-  toKg: (v: number) => number,
-  fmt: (kg: number) => string,
-): Suggestion | null {
-  if (!prev) return null;
-  const sets = working(prev).filter((x) => x.kind === "normal" || x.kind === "failure");
-  if (!sets.length) return null;
-  const top = Math.max(...sets.map((x) => x.weight ?? 0));
-  const atTop = sets.filter((x) => (x.weight ?? 0) === top);
-  const minReps = Math.min(...atTop.map((x) => x.reps ?? 0));
-  const unit = s.unit;
-  if (top === 0) {
-    const reps = minReps + 1;
-    return { weight: 0, reps, why: `Last time ${minReps} reps: aim for ${reps}` };
-  }
-  if (target) {
-    if (minReps >= target.repMax) {
-      const inc = increment(ex, s);
-      const next = top + toKg(inc);
-      return {
-        weight: next,
-        reps: target.repMin,
-        why: `Hit ${target.repMax} reps on every set: add ${inc} ${unit}`,
-      };
-    }
-    if (minReps < target.repMin) {
-      return { weight: top, reps: target.repMin, why: `Below ${target.repMin} reps last time: keep ${fmt(top)} ${unit}` };
-    }
-    const reps = Math.min(target.repMax, minReps + 1);
-    return { weight: top, reps, why: `Same load, beat ${minReps} reps` };
-  }
-  return { weight: top, reps: minReps + 1, why: `Same load, beat ${minReps} reps` };
 }
 
 // ---------- ejercicios parecidos ----------

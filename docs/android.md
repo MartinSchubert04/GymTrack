@@ -1,13 +1,12 @@
 # Android
 
 GymTrack ships as an APK built with Tauri 2: the same web interface (`src/`) inside Android's
-WebView, plus three plugins for what the WebView lacks. Same approach as Haze's mobile app.
+WebView, plus two plugins for what the WebView lacks. Same approach as Haze's mobile app.
 
 | Need | In the browser | In the APK |
 |---|---|---|
 | Save the backup or the CSV | `<a download>` | `plugin-dialog` (Android's "save as") + `plugin-fs` |
 | Import a file | `<input type="file">` | `plugin-dialog` (Android's file picker, no type filter) + `plugin-fs` |
-| Rest timer notification | Web notification, only while the page is alive | `plugin-notification` scheduled for the end of the rest, as an exact alarm (`USE_EXACT_ALARM`): arrives on time with the phone locked or the app in the background. Skip cancels it; with the app on screen the in-app beep replaces it |
 | Updates | — | `Updater.kt` (in `gen/android`, exposed to the WebView as `window.GymTrackUpdater`): reads `latest-android.json` from the latest Release, downloads the APK, checks its sha256 and installs it with `PackageInstaller` (`REQUEST_INSTALL_PACKAGES`). `src/lib/updater.svelte.ts` drives it, like Haze: on start it checks quietly and downloads a new version on its own (a toast says when it is ready); Update in the ⚙ menu on Home checks, follows the download in one toast and installs |
 | Offline | Service worker | Not needed: the files are inside the APK (the service worker isn't registered) |
 | Storage | The browser's IndexedDB | The WebView's IndexedDB, inside the app's data: clearing Chrome doesn't touch it |
@@ -21,7 +20,7 @@ src-tauri/
   Cargo.toml, build.rs   crate gymtrack (lib gymtrack_lib), only plugins, no logic
   src/lib.rs             registers the plugins and opens the window
   tauri.conf.json        id app.gymtrack, CSP, version
-  capabilities/          what the WebView may call (save dialog, write a file, notifications)
+  capabilities/          what the WebView may call (save and open dialogs, read and write a file)
   icons/, app-icon.png   generated with `npx tauri icon src-tauri/app-icon.png`
   gen/android/           the Android Studio project (committed, like Haze). Edited by hand:
                          app/build.gradle.kts (release signing), AndroidManifest.xml (VIBRATE,

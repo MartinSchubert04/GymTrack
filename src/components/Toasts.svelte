@@ -1,9 +1,9 @@
 <script lang="ts">
-  // Avisos: abajo, encima de la barra de pestañas (y del descanso si esta corriendo). Se borran
-  // deslizandolos a la derecha o a la izquierda.
+  // Avisos: abajo, encima de la barra de pestañas. Se borran deslizandolos a la derecha o a
+  // la izquierda.
   import { flip } from "svelte/animate";
   import { Check, Trophy, Info, TriangleAlert, LoaderCircle } from "@lucide/svelte";
-  import { dismiss, rest, toasts } from "../lib/ui.svelte";
+  import { dismiss, toasts } from "../lib/ui.svelte";
   import { fly } from "svelte/transition";
   import { backOut } from "svelte/easing";
 
@@ -21,7 +21,7 @@
   }
 </script>
 
-<div class="toasts" class:above-rest={rest.running} aria-live="polite">
+<div class="toasts" aria-live="polite">
   {#each toasts as t (t.id)}
     <div
       class="toast card {t.kind}"
@@ -56,15 +56,9 @@
     pointer-events: none;
   }
   /* Con el descanso corriendo, arriba de su barra. */
-  .toasts.above-rest {
-    bottom: calc(146px + env(safe-area-inset-bottom));
-  }
   @media (min-width: 900px) {
     .toasts {
       bottom: 24px;
-    }
-    .toasts.above-rest {
-      bottom: 100px;
     }
   }
   .toast {

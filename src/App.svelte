@@ -1,26 +1,25 @@
 <script lang="ts">
   // Esqueleto: barra de pestañas abajo en el celular, barra lateral en pantallas anchas
   // (como Ethereon). La vista actual sale de lib/nav.
-  import { House, History as HistoryIcon, ListChecks, Scale, Settings as SettingsIcon } from "@lucide/svelte";
+  import { House, History as HistoryIcon, ListChecks, Scale, Settings as SettingsIcon, Timer } from "@lucide/svelte";
   import Home from "./views/Home.svelte";
   import History from "./views/History.svelte";
   import Exercises from "./views/Exercises.svelte";
   import ExerciseView from "./views/ExerciseView.svelte";
   import WorkoutView from "./views/WorkoutView.svelte";
-  import Active from "./views/Active.svelte";
   import Body from "./views/Body.svelte";
   import Settings from "./views/Settings.svelte";
-  import RestBar from "./components/RestBar.svelte";
+  import Stopwatch from "./views/Stopwatch.svelte";
   import Toasts from "./components/Toasts.svelte";
   import Confirm from "./components/Confirm.svelte";
   import Logo from "./components/Logo.svelte";
-  import { app } from "./lib/store.svelte";
   import { nav, type Tab } from "./lib/nav.svelte";
   import { confirmState } from "./lib/ui.svelte";
-  import { clock } from "./lib/format";
+  import { stopwatch } from "./lib/stopwatch.svelte";
 
   const TABS: { id: Tab; label: string; icon: typeof House }[] = [
     { id: "home", label: "Home", icon: House },
+    { id: "stopwatch", label: "Stopwatch", icon: Timer },
     { id: "history", label: "History", icon: HistoryIcon },
     { id: "exercises", label: "Exercises", icon: ListChecks },
     { id: "body", label: "Body", icon: Scale },
@@ -28,13 +27,6 @@
 
   const v = $derived(nav.view);
   const key = $derived(JSON.stringify(v));
-
-  let now = $state(Date.now());
-  $effect(() => {
-    if (!app.data.active) return;
-    const t = setInterval(() => (now = Date.now()), 1000);
-    return () => clearInterval(t);
-  });
 </script>
 
 <div class="shell">
@@ -44,7 +36,7 @@
       <button class="nav-item" class:on={nav.tab === t.id} onclick={() => nav.go(t.id)}>
         <t.icon size={18} />
         <span class="grow">{t.label}</span>
-        {#if t.id === "home" && app.data.active}<span class="live num">{clock((now - app.data.active.start) / 1000)}</span>{/if}
+        {#if t.id === "stopwatch" && stopwatch.running}<span class="live-dot side-dot"></span>{/if}
       </button>
     {/each}
     <span class="grow"></span>
@@ -57,13 +49,13 @@
     {#key key}
       <div class="view">
         {#if v.name === "home"}<Home />
+        {:else if v.name === "stopwatch"}<Stopwatch />
         {:else if v.name === "history"}<History />
         {:else if v.name === "exercises"}<Exercises />
         {:else if v.name === "body"}<Body />
         {:else if v.name === "settings"}<Settings />
         {:else if v.name === "exercise"}<ExerciseView id={v.id} />
         {:else if v.name === "workout"}<WorkoutView id={v.id} />
-        {:else if v.name === "active"}<Active />
         {/if}
       </div>
     {/key}
@@ -74,7 +66,7 @@
       <button class="tab" class:on={nav.tab === t.id} onclick={() => nav.go(t.id)} aria-label={t.label}>
         <span class="ico">
           <t.icon size={21} />
-          {#if t.id === "home" && app.data.active}<span class="live-dot"></span>{/if}
+          {#if t.id === "stopwatch" && stopwatch.running}<span class="live-dot"></span>{/if}
         </span>
         <span class="tl">{t.label}</span>
       </button>
@@ -82,7 +74,6 @@
   </nav>
 </div>
 
-<RestBar />
 <Toasts />
 {#if confirmState.open}<Confirm />{/if}
 
@@ -115,7 +106,7 @@
     bottom: 0;
     z-index: 30;
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
     background: color-mix(in srgb, var(--sidebar) 86%, transparent);
     backdrop-filter: blur(20px) saturate(150%);
@@ -146,7 +137,7 @@
     position: relative;
     display: grid;
   }
-  /* Entrenamiento en curso: punto sobre Home. */
+  /* Cronometro andando: punto sobre Stopwatch. */
   .live-dot {
     position: absolute;
     top: -2px;
@@ -214,9 +205,9 @@
     .nav-item.on :global(svg) {
       color: var(--accent);
     }
-    .live {
-      font-size: 12px;
-      color: var(--accent);
+    .side-dot {
+      position: static;
+      box-shadow: none;
     }
     .view :global(.page) {
       padding-bottom: 60px;

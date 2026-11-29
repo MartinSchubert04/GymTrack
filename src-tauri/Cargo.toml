@@ -1,11 +1,11 @@
 [package]
 name = "gymtrack"
-version = "1.4.5"
+version = "2.0.0"
 description = "GymTrack para Android"
 edition = "2021"
 
 # La app es la misma interfaz web (../src); Tauri la empaqueta como APK. No hay logica en
-# Rust: solo los plugins que el WebView de Android no trae (guardar archivos, notificaciones).
+# Rust: solo los plugins que el WebView de Android no trae (guardar y abrir archivos).
 [lib]
 name = "gymtrack_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
@@ -17,7 +17,6 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "~2.8"
 tauri-plugin-fs = "~2.7"
-tauri-plugin-notification = "~2.8"
 
 # El APK de debug (el de cada push y el del emulador) sin simbolos: con ellos la libreria
 # pesa ~140 MB, el APK tarda en instalarse y Android corta la app por lenta al abrirla.

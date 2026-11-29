@@ -2,34 +2,54 @@
 // 400 ms. Las vistas leen y escriben `app.data` directamente.
 import * as db from "./db";
 import { LIBRARY } from "./library";
-import type { Data, Exercise, Settings } from "./types";
+import { working } from "./stats";
+import type { Data, Exercise, PlanSet, Routine, Settings, Workout } from "./types";
 
 export const DEFAULT_SETTINGS: Settings = {
   unit: "kg",
   theme: "default",
-  restDefault: 120,
   barKg: 20,
   plates: [25, 20, 15, 10, 5, 2.5, 1.25],
   formula: "epley",
   volumeMin: 10,
   volumeMax: 20,
-  vibrate: true,
 };
 
 export function emptyData(): Data {
   return {
-    version: 2,
+    version: 3,
     exercises: structuredClone(LIBRARY),
     workouts: [],
     routines: [],
     body: [],
     settings: { ...DEFAULT_SETTINGS },
-    active: null,
   };
 }
 
+/** Datos de antes de la version 3 (app 2.0.0): el entrenamiento en curso y los ejercicios de la rutina con sets como numero. */
+type Legacy = Partial<Data> & { active?: Workout | null };
+
+/**
+ * Hasta la 1.x cada ejercicio de la rutina tenia cantidad de sets y rango de reps; ahora tiene
+ * los sets con su peso y reps. Se arman con los de la ultima vez que se hizo (o vacios).
+ */
+function migrateRoutine(r: Routine, workouts: Workout[]): Routine {
+  for (const it of r.items) {
+    const old = it.sets as unknown;
+    if (Array.isArray(old)) continue;
+    const n = Math.max(1, Number(old) || 3);
+    const last = workouts.flatMap((w) => w.entries.filter((e) => e.exerciseId === it.exerciseId)).find((e) => working(e).length);
+    const ws = last ? working(last) : [];
+    it.sets = Array.from({ length: n }, (_, i): PlanSet => {
+      const s = ws[i] ?? ws.at(-1);
+      return { weight: s?.weight ?? null, reps: s?.reps ?? null };
+    });
+  }
+  return r;
+}
+
 /** Completa datos viejos o importados con lo que falte (ejercicios nuevos, ajustes nuevos). */
-export function normalize(d: Partial<Data>): Data {
+export function normalize(d: Legacy): Data {
   const base = emptyData();
   const exercises = d.exercises?.length ? d.exercises : base.exercises;
   const known = new Set(exercises.map((e) => e.id));
@@ -42,15 +62,23 @@ export function normalize(d: Partial<Data>): Data {
   // Version 1 venia con 7 rutinas de ejemplo (Upper / Lower y PPL): se sacan, la app arranca
   // vacia y cada uno arma las suyas.
   const STARTER = ["upper-a", "lower-a", "upper-b", "lower-b", "push", "pull", "legs"];
-  const routines = (d.routines ?? []).filter((r) => (d.version ?? 1) >= 2 || !STARTER.includes(r.id));
+  const workouts = (d.workouts ?? []).sort((a, b) => b.start - a.start);
+  // Un entrenamiento que quedo en curso al actualizar: sus sets marcados pasan al historial.
+  const active = d.active;
+  if (active) {
+    active.entries = active.entries.map((e) => ({ ...e, sets: e.sets.filter((s) => s.done) })).filter((e) => e.sets.length);
+    if (active.entries.length) workouts.unshift({ ...active, end: active.end ?? active.start });
+  }
+  const routines = (d.routines ?? [])
+    .filter((r) => (d.version ?? 1) >= 2 || !STARTER.includes(r.id))
+    .map((r) => migrateRoutine(r, workouts));
   return {
-    version: 2,
+    version: 3,
     exercises,
-    workouts: (d.workouts ?? []).sort((a, b) => b.start - a.start),
+    workouts,
     routines,
     body: d.body ?? [],
     settings: { ...DEFAULT_SETTINGS, ...(d.settings ?? {}) },
-    active: d.active ?? null,
   };
 }
 
@@ -79,7 +107,7 @@ class App {
     return this.exById.get(id) ?? { id, name: "Unknown exercise", muscle: "chest", secondary: [], equipment: "other", pattern: "other" };
   }
 
-  replace(d: Partial<Data>) {
+  replace(d: Legacy) {
     this.data = normalize(d);
   }
 }

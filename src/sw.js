@@ -29,11 +29,3 @@ self.addEventListener("fetch", (e) => {
   // "Vary: Origin"; sin esto el archivo cacheado no coincide y sin conexion no carga.
   e.respondWith(caches.match(e.request, { ignoreVary: true }).then((r) => r || fetch(e.request)));
 });
-
-// Tocar la notificacion de descanso vuelve a la app.
-self.addEventListener("notificationclick", (e) => {
-  e.notification.close();
-  e.waitUntil(
-    self.clients.matchAll({ type: "window" }).then((list) => (list[0] ? list[0].focus() : self.clients.openWindow("./"))),
-  );
-});

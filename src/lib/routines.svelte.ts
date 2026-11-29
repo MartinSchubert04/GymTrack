@@ -1,12 +1,13 @@
-// La rutina que se arma en Home: dias (rutinas) con sus ejercicios, cual toca hoy y empezar
-// a entrenar. Tambien el peso corporal del dia, que se carga desde Home.
+// La rutina que se arma en Home: dias con sus ejercicios y los sets de cada uno (peso y reps),
+// cual toca hoy, y el registro. No hay "empezar" ni "terminar": tocar los numeros de un dia
+// lo anota en el historial con fecha de hoy, dando por bueno lo que hay. Mientras sea el mismo
+// dia, cada cambio actualiza ese registro; al dia siguiente queda fijo y el proximo cambio
+// arma uno nuevo. Tambien el peso corporal del dia, que se carga desde Home.
 import { app, uid } from "./store.svelte";
 import { dayKey } from "./format";
-import { startWorkout } from "./actions.svelte";
-import { askNotifications } from "./native";
-import { nav } from "./nav.svelte";
-import { ask, toast, unlockAudio } from "./ui.svelte";
-import type { Routine, RoutineItem } from "./types";
+import { lastSets, newSet } from "./actions.svelte";
+import { toast } from "./ui.svelte";
+import type { Entry, Routine, RoutineItem, Workout } from "./types";
 
 /** Ultima vez que se hizo cada dia (por id de rutina). */
 export function lastDone(): Map<string, number> {
@@ -36,15 +37,7 @@ export function addDay(): Routine {
   return r;
 }
 
-export const newItem = (exerciseId: string): RoutineItem => ({
-  id: uid(),
-  exerciseId,
-  sets: 3,
-  repMin: 8,
-  repMax: 12,
-  rir: 1,
-  rest: app.data.settings.restDefault,
-});
+export const newItem = (exerciseId: string): RoutineItem => ({ id: uid(), exerciseId, sets: lastSets(exerciseId) });
 
 /** Mueve un elemento de una lista una posicion (d = -1 arriba, 1 abajo). */
 export function move<T>(list: T[], i: number, d: -1 | 1) {
@@ -54,17 +47,54 @@ export function move<T>(list: T[], i: number, d: -1 | 1) {
   list.splice(j, 0, x);
 }
 
-/** Empieza un entrenamiento (de un dia o vacio) y abre la pantalla del registro. */
-export async function begin(r?: Routine) {
-  if (
-    app.data.active &&
-    !(await ask({ title: "Replace current workout?", body: "There's a workout in progress.", confirm: "Replace", danger: true }))
-  )
+const today = () => dayKey(Date.now());
+
+/** El dia ya esta anotado hoy (y su entrenamiento sigue en el historial). */
+export function loggedToday(day: Routine): Workout | undefined {
+  if (day.log?.date !== today()) return undefined;
+  return app.data.workouts.find((w) => w.id === day.log!.workoutId);
+}
+
+export const skipped = (it: RoutineItem) => it.skip === today();
+
+/**
+ * Anota el dia en el historial con lo que tiene ahora: cada ejercicio no tachado, con los sets
+ * que tienen reps. Si ya estaba anotado hoy, lo reemplaza (conserva las notas de cada
+ * ejercicio). Sin nada para anotar, saca el de hoy.
+ */
+export function logDay(day: Routine) {
+  const wk = loggedToday(day);
+  const notes = new Map((wk?.entries ?? []).map((e) => [e.exerciseId, e.note]));
+  const entries: Entry[] = day.items
+    .filter((it) => !skipped(it))
+    .map((it) => ({
+      id: uid(),
+      exerciseId: it.exerciseId,
+      note: notes.get(it.exerciseId) ?? "",
+      sets: it.sets.filter((s) => (s.reps ?? 0) > 0).map((s) => newSet({ weight: s.weight ?? 0, reps: s.reps })),
+    }))
+    .filter((e) => e.sets.length);
+  if (!entries.length) return unlog(day);
+  const now = Date.now();
+  if (wk) {
+    Object.assign(wk, { name: day.name, end: now, entries });
     return;
-  unlockAudio();
-  askNotifications();
-  startWorkout(r);
-  nav.push({ name: "active" });
+  }
+  const fresh: Workout = { id: uid(), name: day.name, start: now, end: now, routineId: day.id, note: "", entries };
+  app.data.workouts = [fresh, ...app.data.workouts];
+  day.log = { date: today(), workoutId: fresh.id };
+}
+
+/** Despues de un cambio que no es de numeros (tachar, mover, reemplazar): si ya se anoto hoy, se actualiza. */
+export function relog(day: Routine) {
+  if (loggedToday(day)) logDay(day);
+}
+
+/** Saca del historial lo anotado hoy desde este dia. */
+export function unlog(day: Routine) {
+  const wk = loggedToday(day);
+  if (wk) app.data.workouts = app.data.workouts.filter((w) => w.id !== wk.id);
+  day.log = undefined;
 }
 
 /** Peso corporal de un dia (hoy por defecto): si ya habia uno ese dia, lo reemplaza. */

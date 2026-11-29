@@ -11,7 +11,7 @@ targets, the current set always obvious. Calm and dense like Ethereon; the data 
 records) is the only loud thing.
 
 - **Density:** medium. Cards with 14–16 px padding, lists in cards with hairline separators.
-- **Voice:** literal. "Start workout", "Finish", "Replace exercise", "Rep records". No metaphors,
+- **Voice:** literal. "Log", "Logged", "Replace exercise", "Rep records". No metaphors,
   no gym slang in labels.
 - **Five themes, one structure.** Colors, borders and backgrounds change; never the layout or the type.
 
@@ -60,14 +60,12 @@ Numbers in columns use `tabular-nums` (`.num`); big standalone numbers keep prop
 
 ## 4. Components
 
-- **Set row** (`EntryCard`): set type (1, W, D, F; tap to cycle), Previous (last session, tap to
-  copy), weight, reps, RIR and the check. Empty fields show the suggested or previous value as a
-  placeholder, and checking a set with empty fields uses it. Done rows turn `--ok`-tinted; a record
-  replaces the check with a trophy. Swipe left to delete.
-- **Suggestion strip:** accent-tinted box above the sets with the next load and why ("Hit 8 reps on
-  every set: add 2.5 kg"). Tap applies it to the pending sets.
-- **Rest bar:** floating above the tabs, fills down as time passes; −15 / +15 / Skip. Pulses when
-  it's over; also vibrates, beeps and notifies if the app is in the background.
+- **Set grid** (`SetGrid`): the sets of an exercise as they're written in a note, one column per
+  set, reps on top and weight below, each a 36 px field. + adds a set like the last one, − removes
+  the last. With many sets the grid slides sideways instead of shrinking the fields. Used on Home
+  and when editing a saved workout. No checks: what's there counts.
+- **Not done today:** a strikethrough button per exercise; on, the name is crossed out, the grid
+  fades and the button turns `--warn`.
 - **Sheet:** slides up from the bottom on phones, a centered dialog from 760 px. Handle, title,
   close; optional footer with the main action. Back closes it.
 - **Chip:** 22 px pill (32 px when tappable, as filters). Variants `ok`, `warn`, `pr`, `accent`;
@@ -82,9 +80,10 @@ Numbers in columns use `tabular-nums` (`.num`); big standalone numbers keep prop
 
 ## 5. Layout
 
-Phone: content up to 880 px wide with 16 px gutters, a bottom tab bar (Home, History, Exercises,
-Body). With a workout running, Home gets a dot. Sub-pages (the workout in progress, exercise,
-saved workout, settings) stack on top with a Back arrow and the phone's Back button.
+Phone: content up to 880 px wide with 16 px gutters, a bottom tab bar (Home, Stopwatch, History,
+Exercises, Body). With the stopwatch running, its tab gets a dot. The stopwatch is only the time
+(76 px), Start / Pause and Reset. Sub-pages (exercise, saved workout, settings) stack on top with
+a Back arrow and the phone's Back button.
 
 **Back always undoes one step.** Each open thing takes a place in the history (`nav.layer`), and
 the phone's Back closes the top one: a focused field (leaves it), a dialog (Cancel), the day's
@@ -96,14 +95,16 @@ Settings and, in the APK, Update (with the version or the download progress unde
 Long-running actions report through one toast that changes as they go (a spinner while busy:
 "Checking for updates…" → "Downloading… 42%" → "ready").
 
-**Home is the main screen and stays simple.** Top: the workout in progress (Resume), this week in
-one line (workouts, sets, volume, week streak) and the day's body weight (field + Save). Below,
-the routine: one day under the other, **no cards**, each day separated by a thick full-width line
-(3 px). Each day is edited in place (`components/DayEditor.svelte`): tap the name to rename it;
-every exercise shows its equipment icon (`components/EquipIcon.svelte`: barbell, dumbbell, Smith,
-machine, cable, bodyweight) and has its sets, rep range, RIR and rest inline, plus replace
-(recommendations), move and remove. Long-press a day: it vibrates, a red trash button replaces
-Start and a round + appears to add exercises (an empty day always shows the +). Fields don't light up when focused (no colored border or ring). Nothing else goes on Home: the heatmap, weekly volume and records
+**Home is the main screen and stays simple.** Top: this week in one line (workouts, sets, volume,
+week streak) and the day's body weight (field + Save). Below, the routine: one day under the
+other, **no cards**, each day separated by a thick full-width line (3 px). Home is also where the
+training is logged (`components/DayEditor.svelte`): every exercise shows its equipment icon
+(`components/EquipIcon.svelte`: barbell, dumbbell, Smith, machine, cable, bodyweight), the
+strikethrough button, a ⋮ (replace with recommendations, plate calculator, history, move, remove)
+and its set grid. Changing a number logs the day for today; the day's button is **Log** (primary
+when it's up next) and, once logged, **Logged** in `--ok` (tap to take it out of History). Tap the
+name to rename the day. Long-press a day: it vibrates, a red trash button replaces Log and a
+round + appears to add exercises (an empty day always shows the +). Fields don't light up when focused (no colored border or ring). Nothing else goes on Home: the heatmap, weekly volume and records
 live at the top of History.
 
 From 900 px: a 220 px sidebar like Ethereon's (logo, the five sections, Settings at the bottom)
@@ -117,16 +118,15 @@ and no tab bar.
 | Sheet | slides up with a bit of spring |
 | Lists and cards | appear staggered (35 ms apart) |
 | Buttons | sink when pressed; the primary has a shine on hover |
-| Checking a set | the check pops in |
 | Plates in the calculator | pop in one by one |
-| Toasts | rise from the bottom, above the tab bar (and the rest bar), rearrange (flip); swipe left or right to dismiss |
+| Toasts | rise from the bottom, above the tab bar, rearrange (flip); swipe left or right to dismiss |
 
 Everything lasts 0 with "reduce animations".
 
 ## 6. Depth
 
 No shadows on cards: depth through surfaces and borders. Only what floats (sheets, dialogs,
-toasts, the rest bar, chart tooltips) has `--pop-shadow`.
+toasts, chart tooltips) has `--pop-shadow`.
 
 ## 7. Do's and don'ts
 

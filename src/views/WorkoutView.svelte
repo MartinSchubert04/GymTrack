@@ -1,12 +1,12 @@
 <script lang="ts">
-  // Un entrenamiento guardado: resumen, records y sets. Se puede editar, repetir, guardar
-  // como rutina o borrar.
-  import { ArrowLeft, Pencil, Check, Trophy, Repeat, BookmarkPlus, Trash2 } from "@lucide/svelte";
+  // Un entrenamiento guardado: resumen, records y sets. Se puede editar (tambien la fecha, por
+  // si se anoto otro dia), guardar como rutina o borrar.
+  import { ArrowLeft, Pencil, Check, Trophy, BookmarkPlus, Trash2 } from "@lucide/svelte";
   import Logger from "../components/Logger.svelte";
-  import { app, uid } from "../lib/store.svelte";
-  import { fw, newEntry, routineFrom, unit } from "../lib/actions.svelte";
-  import { compact, date, duration } from "../lib/format";
-  import { prEvents, summary, working } from "../lib/stats";
+  import { app } from "../lib/store.svelte";
+  import { fw, routineFrom, unit } from "../lib/actions.svelte";
+  import { compact, date, dayKey } from "../lib/format";
+  import { prEvents, summary } from "../lib/stats";
   import { nav } from "../lib/nav.svelte";
   import { ask, toast } from "../lib/ui.svelte";
 
@@ -26,20 +26,18 @@
     nav.back();
   }
 
-  async function repeat() {
-    if (!wk) return;
-    if (app.data.active && !(await ask({ title: "Replace current workout?", body: "There's a workout in progress.", confirm: "Replace", danger: true })))
-      return;
-    app.data.active = {
-      id: uid(),
-      name: wk.name,
-      start: Date.now(),
-      end: null,
-      routineId: wk.routineId,
-      note: "",
-      entries: wk.entries.map((e) => newEntry(e.exerciseId, e.target, working(e).length || e.sets.length)),
-    };
-    nav.push({ name: "active" });
+  /**
+   * Cambia el dia (deja la hora). Si era el registro de hoy de un dia de la rutina, se suelta:
+   * los cambios de hoy en Home ya no lo pisan.
+   */
+  function setDate(v: string) {
+    if (!wk || !v) return;
+    const [y, m, d] = v.split("-").map(Number);
+    const t = new Date(wk.start);
+    t.setFullYear(y, m - 1, d);
+    wk.start = t.getTime();
+    for (const r of app.data.routines) if (r.log?.workoutId === wk.id) r.log = undefined;
+    app.data.workouts.sort((a, b) => b.start - a.start);
   }
 
   function saveRoutine() {
@@ -73,15 +71,17 @@
   {#if !wk || !sum}
     <div class="empty"><h3>Workout not found</h3></div>
   {:else if editing}
-    <p class="faint when">{date(wk.start, { year: "numeric" })}</p>
-    <Logger workout={wk} live={false} />
+    <label class="when-in">
+      <span class="faint">Date</span>
+      <input type="date" value={dayKey(wk.start)} onchange={(e) => setDate(e.currentTarget.value)} />
+    </label>
+    <Logger workout={wk} />
   {:else}
     <p class="faint when">
       {date(wk.start, { year: "numeric" })} · {new Date(wk.start).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
     </p>
 
-    <div class="stats four">
-      <div class="stat card"><div class="label">Duration</div><div class="value">{duration(sum.duration)}</div></div>
+    <div class="stats">
       <div class="stat card"><div class="label">Volume</div><div class="value">{compact(+fw(sum.volume))}<small>{unit()}</small></div></div>
       <div class="stat card"><div class="label">Sets</div><div class="value">{sum.sets}</div></div>
       <div class="stat card"><div class="label">Records</div><div class="value">{prs.length}</div></div>
@@ -115,7 +115,6 @@
                 <tr class:warm={s.kind === "warmup"}>
                   <td class="k">{kindLabel(s.kind, e.sets.slice(0, k + 1).filter((x) => x.kind !== "warmup").length)}</td>
                   <td class="num">{s.weight ? `${fw(s.weight)} ${unit()} × ${s.reps}` : `${s.reps} reps`}</td>
-                  <td class="faint num r">{s.rir != null ? `RIR ${s.rir}` : ""}</td>
                 </tr>
               {/each}
             </tbody>
@@ -125,7 +124,6 @@
     </div>
 
     <div class="actions">
-      <button class="btn" onclick={repeat}><Repeat size={16} /> Repeat</button>
       <button class="btn" onclick={saveRoutine}><BookmarkPlus size={16} /> Save as routine</button>
       <button class="btn danger" onclick={remove}><Trash2 size={16} /> Delete</button>
     </div>
@@ -180,9 +178,16 @@
   tr.warm td {
     color: var(--text-2);
   }
-  .r {
-    text-align: right;
-    font-size: 12.5px;
+  .when-in {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: -6px 0 16px 44px;
+    font-size: 13px;
+  }
+  .when-in input {
+    width: auto;
+    height: 36px;
   }
   .actions {
     display: flex;

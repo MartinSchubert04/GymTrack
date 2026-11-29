@@ -2,15 +2,13 @@
 // entrada al historial del navegador, y Atras cierra lo de arriba (primero hojas, despues
 // paginas).
 
-export type Tab = "home" | "history" | "exercises" | "body";
+export type Tab = "home" | "stopwatch" | "history" | "exercises" | "body";
 
 export type View =
   | { name: Tab }
   | { name: "settings" }
   | { name: "exercise"; id: string }
-  | { name: "workout"; id: string }
-  /** El entrenamiento en curso (se abre desde Home). */
-  | { name: "active" };
+  | { name: "workout"; id: string };
 
 class Nav {
   tab = $state<Tab>("home");

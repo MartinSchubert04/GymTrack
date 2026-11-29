@@ -8,30 +8,32 @@
 ![PWA](https://img.shields.io/badge/PWA-offline-5A0FC8?logo=pwa)
 ![Svelte 5](https://img.shields.io/badge/Svelte-5-FF3E00?logo=svelte)
 
-A workout log for the phone. Every set you log builds the history of each exercise: progress
-charts, rep records and a suggested load for next time. Installable, works offline, and the data
-stays on the device.
+A workout log for the phone, written the way you'd write it in a note: each exercise with the
+reps and the weight of every set. What you log builds the history of each exercise: progress
+charts and rep records. Installable, works offline, and the data stays on the device.
 
-- **Fast logging:** sets with weight, reps and RIR; warm-up, drop and failure sets; the
-  *Previous* column shows what you did last time, and empty fields fill with the suggestion when
-  you check the set. Swipe a set left to delete it.
-- **Suggested load:** double progression on the routine's rep range. Hit the top of the range on
-  every set and it suggests adding weight; otherwise, beat your reps.
-- **Records:** estimated 1RM (Epley or Brzycki), heaviest set and rep records, detected as you
-  log, with a toast and a trophy on the set.
+- **Log on Home, like a note:** every exercise of a day shows its sets as a grid, reps on top and
+  weight below (`15 8 10 / 25 30 30 kg`), each set with its own weight. They start with what you
+  did last time; change what was different. Changing a number logs the day in History for today,
+  taking what's there as right; **Log** does it without changing anything. No start, finish or
+  checks. Later changes the same day update that log; the next day it stays as it was.
+- **Not done today:** the strikethrough button crosses an exercise out, and it stays out of
+  today's log.
+- **Stopwatch:** its own tab, second in the bar. Start, pause, reset; it keeps counting with the
+  app closed.
+- **Records:** estimated 1RM (Epley or Brzycki), heaviest set and rep records, in History and on
+  each workout.
 - **Charts per exercise:** estimated 1RM, top set, volume or reps, over 1M / 3M / 6M / 1Y / All,
   plus a 1RM–12RM table (lifted and estimated) and every session.
 - **Exercise recommendations:** variants (same movement with other equipment or angle) and
-  alternatives (same muscles, another movement) for any exercise, when replacing one mid-workout
-  and when adding exercises. Home suggests exercises for muscles below the weekly target.
-- **Routines:** your own, grouped by program; sets, rep range, RIR and rest per exercise. "Up next"
-  picks the following day of the program. The app starts empty: no sample data or routines.
-- **Rest timer:** starts when you check a set; vibrates, beeps and notifies (in the APK the
-  notification arrives with the phone locked).
-- **Home, simple:** this week in one line, the day's body weight, and your routine day by day,
-  edited right there (names, exercises, sets, reps, RIR, rest) with a Start button per day.
+  alternatives (same muscles, another movement) for any exercise, when replacing one and when
+  adding exercises. About 140 exercises, with grip variants (pronated, supinated, neutral),
+  single-arm and machine versions. History suggests exercises for muscles below the weekly target.
+- **Routines:** your own days, edited right on Home (names, exercises, sets). "Up next" picks the
+  following day. The app starts empty: no sample data or routines.
 - **History:** a heatmap, weekly sets per muscle against the 10–20 range, recent records, and
-  every workout.
+  every workout with each exercise in one line (`15·8·10 · 25·30·30 kg`). Any workout can be
+  edited, date included, to fix a value that went wrong.
 - **Body weight** with the 7-day average.
 - **Plate calculator**, kg or lb, five themes (Default, Haze, Warp, Paper, Neovim).
 - **Your data:** JSON backup and restore, CSV export, and import from **Strong** and **Hevy**.
