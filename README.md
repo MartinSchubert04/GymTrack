@@ -1,6 +1,7 @@
 <p align="center"><img src="docs/logo.svg" alt="GymTrack" width="360" /></p>
 
 [![CI](https://github.com/MartinSchubert04/GymTrack/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MartinSchubert04/GymTrack/actions/workflows/ci.yml)
+[![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/MartinSchubert04/GymTrack/badges/coverage.json)](https://github.com/MartinSchubert04/GymTrack/actions/workflows/ci.yml)
 [![Android](https://github.com/MartinSchubert04/GymTrack/actions/workflows/android.yml/badge.svg)](https://github.com/MartinSchubert04/GymTrack/actions/workflows/android.yml)
 [![Release](https://img.shields.io/github/v/release/MartinSchubert04/GymTrack)](https://github.com/MartinSchubert04/GymTrack/releases/latest)
 ![Android](https://img.shields.io/badge/Android-APK-3DDC84?logo=android)

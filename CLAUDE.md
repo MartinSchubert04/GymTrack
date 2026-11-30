@@ -20,13 +20,15 @@ Android APK built with Tauri 2 (like Haze's mobile app) and an installable PWA.
 ```powershell
 npm run dev      # the app with live reload, also reachable from the LAN (phone, emulator)
 npm run check    # svelte-check
+npm test         # vitest (src/lib/*.test.ts)
+npm run coverage # vitest with coverage of src/lib (what the README badge shows)
 npm run build    # production build in dist/ (with the service worker)
 npm run preview  # serve dist/ to test the offline mode
 npm run android:apk   # debug APK for arm64 (needs ANDROID_HOME and NDK_HOME, see docs/android.md)
 npm run android       # the app on the emulator or a phone, with live reload
 ```
 
-Before calling a change done: `npm run check` with no errors or warnings and `npm run build` passes.
+Before calling a change done: `npm run check` with no errors or warnings, `npm test` and `npm run build` pass.
 Looking at the result is only for changes where a mistake is likely to show; see "Checking it
 visually".
 
@@ -89,7 +91,7 @@ src/lib/native.ts   browser vs APK: saving and opening files
 src/sw.js           service worker template (vite.config.ts fills the file list); not used in the APK
 public/             PWA manifest and icons
 src-tauri/          the Android app (Tauri 2): plugins only, gen/android committed (docs/android.md)
-.github/workflows/  ci.yml (check + web build), android.yml (APK, Release on tags)
+.github/workflows/  ci.yml (check + tests + web build, coverage badge), android.yml (APK, Release on tags)
 ```
 
 ## Project rules
