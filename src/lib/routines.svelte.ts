@@ -2,7 +2,8 @@
 // cual toca hoy, y el registro. No hay "empezar" ni "terminar": tocar los numeros de un dia
 // lo anota en el historial con fecha de hoy, dando por bueno lo que hay. Mientras sea el mismo
 // dia, cada cambio actualiza ese registro; al dia siguiente queda fijo y el proximo cambio
-// arma uno nuevo. Tambien el peso corporal del dia, que se carga desde Home.
+// arma uno nuevo. Puede haber varias rutinas guardadas (cada dia dice de cual es en `program`);
+// Home muestra la elegida. Tambien el peso corporal del dia, que se carga desde Home.
 import { app, uid } from "./store.svelte";
 import { dayKey } from "./format";
 import { lastSets, newSet } from "./actions.svelte";
@@ -16,25 +17,96 @@ export function lastDone(): Map<string, number> {
   return m;
 }
 
+/** Los dias de la rutina elegida, en orden. */
+export const days = () => app.data.routines.filter((r) => r.program === app.data.program);
+
+/** Las rutinas guardadas con sus dias, en el orden en que aparecen (la elegida, aunque este vacia). */
+export function programs(): { name: string; days: Routine[] }[] {
+  const m = new Map<string, Routine[]>([[app.data.program, []]]);
+  for (const r of app.data.routines) {
+    if (!m.has(r.program)) m.set(r.program, []);
+    m.get(r.program)!.push(r);
+  }
+  return [...m].map(([name, days]) => ({ name, days })).filter((p) => p.days.length || p.name === app.data.program);
+}
+
+const taken = (name: string) => name === app.data.program || app.data.routines.some((r) => r.program === name);
+
+/** Un nombre que no use otra rutina: "Base", "Base 2", "Base 3"... */
+function freeName(base: string) {
+  if (!taken(base)) return base;
+  let n = 2;
+  while (taken(`${base} ${n}`)) n++;
+  return `${base} ${n}`;
+}
+
+/** Cambia el nombre de una rutina (en todos sus dias). Falso si el nombre ya lo usa otra. */
+export function renameProgram(from: string, to: string): boolean {
+  to = to.trim();
+  if (!to || to === from) return true;
+  if (taken(to)) {
+    toast(`There's already a routine called ${to}`, "bad");
+    return false;
+  }
+  for (const r of app.data.routines) if (r.program === from) r.program = to;
+  if (app.data.program === from) app.data.program = to;
+  return true;
+}
+
+/** Rutina nueva, vacia, y pasa a ser la de Home. */
+export function newProgram() {
+  app.data.program = freeName("New routine");
+}
+
+/** Guarda una copia de una rutina (dias, ejercicios y sets), sin los registros de hoy. */
+export function copyProgram(name: string): string {
+  const copy = freeName(`${name} copy`);
+  const fresh = app.data.routines
+    .filter((r) => r.program === name)
+    .map((r): Routine => {
+      const { log: _, ...rest } = $state.snapshot(r);
+      return { ...rest, id: uid(), program: copy, items: rest.items.map((it) => ({ id: uid(), exerciseId: it.exerciseId, sets: it.sets })) };
+    });
+  app.data.routines.push(...fresh);
+  return copy;
+}
+
+/** Borra una rutina y sus dias (lo anotado queda en el historial). Si era la de Home, pasa a otra. */
+export function deleteProgram(name: string) {
+  app.data.routines = app.data.routines.filter((r) => r.program !== name);
+  if (app.data.program === name) app.data.program = app.data.routines[0]?.program ?? freeName("My routine");
+}
+
 /** El dia que sigue al ultimo que se hizo (vuelve al primero despues del ultimo). */
 export function nextDayId(): string | null {
-  const days = app.data.routines;
-  if (!days.length) return null;
-  const last = app.data.workouts.find((w) => w.routineId && days.some((r) => r.id === w.routineId));
-  if (!last) return days[0].id;
-  const i = days.findIndex((r) => r.id === last.routineId);
-  return days[(i + 1) % days.length].id;
+  const list = days();
+  if (!list.length) return null;
+  const last = app.data.workouts.find((w) => w.routineId && list.some((r) => r.id === w.routineId));
+  if (!last) return list[0].id;
+  const i = list.findIndex((r) => r.id === last.routineId);
+  return list[(i + 1) % list.length].id;
 }
 
 export function addDay(): Routine {
   const r: Routine = {
     id: uid(),
-    name: `Day ${app.data.routines.length + 1}`,
-    program: app.data.routines.at(-1)?.program ?? "My routine",
+    name: `Day ${days().length + 1}`,
+    program: app.data.program,
     items: [],
   };
   app.data.routines.push(r);
   return r;
+}
+
+/** Sube (-1) o baja (1) un dia dentro de su rutina. */
+export function moveDay(day: Routine, d: -1 | 1) {
+  const all = app.data.routines;
+  const mine = all.filter((r) => r.program === day.program);
+  const other = mine[mine.findIndex((r) => r.id === day.id) + d];
+  if (!other) return;
+  const i = all.findIndex((r) => r.id === day.id);
+  const j = all.findIndex((r) => r.id === other.id);
+  [all[i], all[j]] = [all[j], all[i]];
 }
 
 export const newItem = (exerciseId: string): RoutineItem => ({ id: uid(), exerciseId, sets: lastSets(exerciseId) });

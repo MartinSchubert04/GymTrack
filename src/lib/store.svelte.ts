@@ -21,6 +21,7 @@ export function emptyData(): Data {
     exercises: structuredClone(LIBRARY),
     workouts: [],
     routines: [],
+    program: "My routine",
     body: [],
     settings: { ...DEFAULT_SETTINGS },
   };
@@ -72,11 +73,16 @@ export function normalize(d: Legacy): Data {
   const routines = (d.routines ?? [])
     .filter((r) => (d.version ?? 1) >= 2 || !STARTER.includes(r.id))
     .map((r) => migrateRoutine(r, workouts));
+  // Un dia sin programa quedaria fuera de toda rutina: va a la primera.
+  const fallback = routines.find((r) => r.program)?.program ?? base.program;
+  for (const r of routines) r.program ||= fallback;
   return {
     version: 3,
     exercises,
     workouts,
     routines,
+    // Antes de 2.1 habia una sola rutina a la vista: se sigue viendo la de los dias que ya estaban.
+    program: d.program || fallback,
     body: d.body ?? [],
     settings: { ...DEFAULT_SETTINGS, ...(d.settings ?? {}) },
   };

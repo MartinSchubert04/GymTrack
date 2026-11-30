@@ -41,7 +41,7 @@ export function routineFrom(wk: Workout): Routine {
   return {
     id: uid(),
     name: wk.name,
-    program: app.data.routines.at(-1)?.program ?? "My routine",
+    program: app.data.program,
     items: wk.entries.map((e) => ({
       id: uid(),
       exerciseId: e.exerciseId,

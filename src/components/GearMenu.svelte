@@ -1,10 +1,12 @@
 <script lang="ts">
-  // El engranaje de Home, como en Haze: al tocarlo gira y despliega un menu chico con Settings
-  // y, en el APK, Update (busca, sigue la descarga en un aviso e instala). Se cierra tocando
+  // El engranaje de Home, como en Haze: al tocarlo gira y despliega un menu chico con Routines
+  // (las rutinas guardadas), Settings y, en el APK, Update (busca, sigue la descarga en un aviso e instala). Se cierra tocando
   // afuera o con Atras.
-  import { Settings as SettingsIcon, SlidersHorizontal, Download, CircleArrowUp } from "@lucide/svelte";
+  import { Settings as SettingsIcon, SlidersHorizontal, Download, CircleArrowUp, ListChecks } from "@lucide/svelte";
   import { nav } from "../lib/nav.svelte";
   import { canUpdate, menuUpdate, update } from "../lib/updater.svelte";
+  import { app } from "../lib/store.svelte";
+  import { programs } from "../lib/routines.svelte";
 
   let open = $state(false);
   let root: HTMLDivElement;
@@ -43,6 +45,12 @@
 
   {#if open}
     <div class="menu" role="menu">
+      <button class="item" role="menuitem" onclick={() => run(() => nav.push({ name: "routines" }))}>
+        <ListChecks size={20} />
+        <span class="text"
+          ><span class="name">Routines</span><span class="sub">{programs().length} saved · using {app.data.program}</span></span
+        >
+      </button>
       <button class="item" role="menuitem" onclick={() => run(() => nav.push({ name: "settings" }))}>
         <SlidersHorizontal size={20} />
         <span class="text"><span class="name">Settings</span><span class="sub">Theme, units, your data</span></span>

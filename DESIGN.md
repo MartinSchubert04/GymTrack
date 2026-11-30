@@ -91,19 +91,20 @@ delete mode, the ⚙ menu, a sheet, then the sub-page, then the tab (back to Hom
 nothing open leaves the app.
 
 **The ⚙ on Home is a menu** (`components/GearMenu.svelte`, like Haze's): it turns and drops down
-Settings and, in the APK, Update (with the version or the download progress underneath).
+Routines (the saved routines: use, rename, save a copy, delete), Settings and, in the APK, Update (with the version or the download progress underneath).
 Long-running actions report through one toast that changes as they go (a spinner while busy:
 "Checking for updates…" → "Downloading… 42%" → "ready").
 
 **Home is the main screen and stays simple.** Top: this week in one line (workouts, sets, volume,
-week streak) and the day's body weight (field + Save). Below, the routine: one day under the
+week streak) and the day's body weight (field + Save). Below, the routine: its name as a section
+title (tap to rename) with a ⋮ on the right to switch to another saved routine, then one day under the
 other, **no cards**, each day separated by a thick full-width line (3 px). Home is also where the
 training is logged (`components/DayEditor.svelte`): every exercise shows its equipment icon
 (`components/EquipIcon.svelte`: barbell, dumbbell, Smith, machine, cable, bodyweight), the
 strikethrough button, a ⋮ (replace with recommendations, plate calculator, history, move, remove)
 and its set grid. Changing a number logs the day for today; the day's button is **Log** (primary
 when it's up next) and, once logged, **Logged** in `--ok` (tap to take it out of History). Tap the
-name to rename the day. Long-press a day: it vibrates, a red trash button replaces Log and a
+name to rename the day. Long-press a day: it vibrates, ↑ ↓ (move the day) and a red trash button replace Log and a
 round + appears to add exercises (an empty day always shows the +). Fields don't light up when focused (no colored border or ring). Nothing else goes on Home: the heatmap, weekly volume and records
 live at the top of History.
 

@@ -19,8 +19,8 @@ charts and rep records. Installable, works offline, and the data stays on the de
   checks. Later changes the same day update that log; the next day it stays as it was.
 - **Not done today:** the strikethrough button crosses an exercise out, and it stays out of
   today's log.
-- **Stopwatch:** its own tab, second in the bar. Start, pause, reset; it keeps counting with the
-  app closed.
+- **Stopwatch:** its own tab, second in the bar. Start, pause, reset (at the bottom, under the
+  thumb); it keeps counting with the app closed.
 - **Records:** estimated 1RM (Epley or Brzycki), heaviest set and rep records, in History and on
   each workout.
 - **Charts per exercise:** estimated 1RM, top set, volume or reps, over 1M / 3M / 6M / 1Y / All,
@@ -29,8 +29,10 @@ charts and rep records. Installable, works offline, and the data stays on the de
   alternatives (same muscles, another movement) for any exercise, when replacing one and when
   adding exercises. About 140 exercises, with grip variants (pronated, supinated, neutral),
   single-arm and machine versions. History suggests exercises for muscles below the weekly target.
-- **Routines:** your own days, edited right on Home (names, exercises, sets). "Up next" picks the
-  following day. The app starts empty: no sample data or routines.
+- **Routines:** your own days, edited right on Home (names, exercises, sets); long-press a day to
+  move it up or down. "Up next" picks the following day. Several routines can be saved (⚙ →
+  Routines: use, rename, save a copy, delete); Home shows the one in use, with its name and a ⋮ to
+  switch. Everything saves on its own. The app starts empty: no sample data or routines.
 - **History:** a heatmap, weekly sets per muscle against the 10–20 range, recent records, and
   every workout with each exercise in one line (`15·8·10 · 25·30·30 kg`). Any workout can be
   edited, date included, to fix a value that went wrong.

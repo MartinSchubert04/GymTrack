@@ -1,14 +1,17 @@
 <script lang="ts">
   // Home, la pantalla principal: arriba la semana en una linea (con la racha) y el peso del
-  // dia; debajo la rutina, dia por dia, donde tambien se anota lo que se hizo.
-  import { Flame, Plus, Check } from "@lucide/svelte";
+  // dia; debajo la rutina, dia por dia, donde tambien se anota lo que se hizo. Arriba del primer
+  // dia va el nombre de la rutina (tocarlo lo cambia) y el ⋮ para pasar a otra rutina guardada.
+  import { Flame, Plus, Check, EllipsisVertical, ListPlus, ListChecks } from "@lucide/svelte";
   import DayEditor from "../components/DayEditor.svelte";
   import GearMenu from "../components/GearMenu.svelte";
+  import Sheet from "../components/Sheet.svelte";
+  import { nav } from "../lib/nav.svelte";
   import { app } from "../lib/store.svelte";
   import { fw, fwIn, toKg, unit } from "../lib/actions.svelte";
   import { compact, dayKey, parseNum, weekStart } from "../lib/format";
   import { summary, weekStreak } from "../lib/stats";
-  import { addDay, lastDone, logBody, nextDayId } from "../lib/routines.svelte";
+  import { addDay, days, lastDone, logBody, newProgram, nextDayId, programs, renameProgram } from "../lib/routines.svelte";
 
   const wks = $derived(app.data.workouts);
   const thisWeek = weekStart(Date.now());
@@ -39,6 +42,20 @@
 
   const done = $derived(lastDone());
   const next = $derived(nextDayId());
+  const list = $derived(days());
+
+  // ---- nombre de la rutina: texto que se vuelve campo al tocarlo ----
+  let naming = $state(false);
+  let name = $state("");
+  function focusOnMount(el: HTMLInputElement) {
+    el.focus();
+    el.select();
+  }
+  function rename() {
+    if (renameProgram(app.data.program, name)) naming = false;
+  }
+
+  let picking = $state(false);
 </script>
 
 <div class="page">
@@ -81,9 +98,32 @@
     </button>
   </form>
 
+  <div class="prog row">
+    {#if naming}
+      <input
+        class="pname grow"
+        bind:value={name}
+        aria-label="Routine name"
+        enterkeyhint="done"
+        use:focusOnMount
+        onblur={rename}
+        onkeydown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+      />
+    {:else}
+      <button
+        class="pname grow ellipsis"
+        onclick={() => {
+          name = app.data.program;
+          naming = true;
+        }}>{app.data.program}</button
+      >
+    {/if}
+    <button class="icon-btn" aria-label="Change routine" onclick={() => (picking = true)}><EllipsisVertical size={19} /></button>
+  </div>
+
   <div class="routine">
-    {#each app.data.routines as day (day.id)}
-      <DayEditor {day} next={day.id === next} done={done.get(day.id)} />
+    {#each list as day, i (day.id)}
+      <DayEditor {day} next={day.id === next} done={done.get(day.id)} first={i === 0} last={i === list.length - 1} />
     {:else}
       <div class="empty">
         <h3>Build your routine</h3>
@@ -96,6 +136,42 @@
     <button class="btn" onclick={() => addDay()}><Plus size={16} /> Add day</button>
   </div>
 </div>
+
+{#if picking}
+  <Sheet title="Routines" onclose={() => (picking = false)}>
+    <div class="card list menu">
+      {#each programs() as p (p.name)}
+        <button
+          class="tap"
+          onclick={() => {
+            app.data.program = p.name;
+            nav.back();
+          }}
+        >
+          <span class="grow ellipsis">{p.name}</span>
+          <span class="faint">{p.days.length} day{p.days.length === 1 ? "" : "s"}</span>
+          {#if p.name === app.data.program}<Check size={18} class="on" />{/if}
+        </button>
+      {/each}
+    </div>
+    <div class="card list menu more">
+      <button
+        class="tap"
+        onclick={() => {
+          newProgram();
+          nav.back();
+        }}><ListPlus size={18} /> <span class="grow">New routine</span></button
+      >
+      <button
+        class="tap"
+        onclick={() => {
+          picking = false;
+          nav.push({ name: "routines" });
+        }}><ListChecks size={18} /> <span class="grow">Manage routines</span><span class="faint">Copy, delete</span></button
+      >
+    </div>
+  </Sheet>
+{/if}
 
 <style>
   .facts {
@@ -135,8 +211,39 @@
     font-weight: 650;
     font-size: 16px;
   }
-  .routine {
-    margin-top: 14px;
+  .prog {
+    margin-top: 18px;
+    gap: 4px;
+  }
+  .pname {
+    font-size: 13px;
+    font-weight: 650;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-2);
+    height: 36px;
+    padding: 0;
+    text-align: left;
+    background: none;
+    border: 0;
+    min-width: 0;
+  }
+  input.pname {
+    border-radius: 0;
+    border-bottom: 1px solid var(--line-strong);
+    color: var(--text);
+  }
+  .prog .icon-btn {
+    width: 36px;
+    height: 36px;
+    margin-right: -8px;
+    color: var(--text-3);
+  }
+  .menu :global(svg.on) {
+    color: var(--accent);
+  }
+  .more {
+    margin-top: 12px;
   }
   .actions {
     display: flex;

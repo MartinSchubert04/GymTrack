@@ -16,12 +16,12 @@
   {:else}
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       {#if equipment === "barbell"}
-        <!-- silueta rellena: barra fina, tope, tres discos de mayor a menor y la punta de la manga -->
-        <path
-          fill="currentColor"
-          stroke="none"
-          d="M0 11h1.8v2H0zM1.8 8.2h1.5v7.6H1.8zM3.9 6.3h1.5v11.4H3.9zM6 4.5h1.6v15H6zM7.6 10.9h.9v2.2h-.9zM8.5 11.35h7v1.3h-7zM15.5 10.9h.9v2.2h-.9zM16.4 4.5H18v15h-1.6zM18.6 6.3h1.5v11.4h-1.5zM20.7 8.2h1.5v7.6h-1.5zM22.2 11H24v2h-1.8z"
-        />
+        <!-- silueta rellena: un disco grande por lado en las puntas, tope y barra larga en el medio -->
+        <g fill="currentColor" stroke="none">
+          <path d="M0 10.6h1.2v2.8H0zM22.8 10.6H24v2.8h-1.2zM5.8 10.9h12.4v2.2H5.8zM5 9.4h1v5.2H5zM18 9.4h1v5.2h-1z" />
+          <rect x="1.2" y="2.5" width="3.8" height="19" rx="1" />
+          <rect x="19" y="2.5" width="3.8" height="19" rx="1" />
+        </g>
       {:else if equipment === "dumbbell"}
         <!-- mancuerna fija de cabezas redondas, en 3/4: la cabeza de adelante muestra su cara con el borde -->
         <g fill="currentColor" stroke="none" fill-rule="evenodd" transform="rotate(-22 12 12)">

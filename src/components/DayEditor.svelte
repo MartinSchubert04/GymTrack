@@ -4,8 +4,9 @@
   // historial con fecha de hoy; Log lo anota sin tocar nada (si se repitio todo igual). El
   // boton tachado marca un ejercicio como no hecho hoy: no entra al historial. El ⋮ de cada
   // ejercicio tiene reemplazar (con las recomendaciones), discos, historial, mover y sacar.
-  // Mantener apretado el dia vibra y muestra el tacho para borrarlo y el + para agregar
-  // ejercicios (el + tambien se ve con el dia vacio). Tocar el nombre lo cambia.
+  // Mantener apretado el dia vibra y muestra las flechas para subirlo o bajarlo, el tacho para
+  // borrarlo y el + para agregar ejercicios (el + tambien se ve con el dia vacio). Tocar el
+  // nombre lo cambia.
   import { ArrowDown, ArrowUp, Calculator, Check, EllipsisVertical, Info, Plus, Repeat, Strikethrough, Trash2 } from "@lucide/svelte";
   import ExercisePicker from "./ExercisePicker.svelte";
   import EquipIcon from "./EquipIcon.svelte";
@@ -13,13 +14,14 @@
   import SetGrid from "./SetGrid.svelte";
   import Sheet from "./Sheet.svelte";
   import { app } from "../lib/store.svelte";
+  import { tick } from "svelte";
   import { dayKey, relDay } from "../lib/format";
-  import { logDay, loggedToday, move, newItem, relog, skipped, unlog } from "../lib/routines.svelte";
+  import { logDay, loggedToday, move, moveDay, newItem, relog, skipped, unlog } from "../lib/routines.svelte";
   import { nav } from "../lib/nav.svelte";
   import { ask, toast } from "../lib/ui.svelte";
   import type { Routine } from "../lib/types";
 
-  let { day, next, done }: { day: Routine; next: boolean; done?: number } = $props();
+  let { day, next, done, first, last }: { day: Routine; next: boolean; done?: number; first: boolean; last: boolean } = $props();
 
   let adding = $state(false);
   let swapping = $state<number | null>(null);
@@ -82,14 +84,14 @@
       e.preventDefault();
       return;
     }
-    if (armed && !(e.target as HTMLElement).closest(".trash, .add")) armed = false;
+    if (armed && !(e.target as HTMLElement).closest(".trash, .add, .arrow")) armed = false;
   }
   $effect(() => {
     if (!armed) return;
     // Atras esconde el tacho (vuelve a como estaba).
     const release = nav.layer(() => (armed = false));
     const off = (e: Event) => {
-      if (!(e.target as HTMLElement).closest(".trash, .add")) armed = false;
+      if (!(e.target as HTMLElement).closest(".trash, .add, .arrow")) armed = false;
     };
     const t = setTimeout(() => addEventListener("pointerdown", off), 0);
     return () => {
@@ -98,6 +100,14 @@
       release();
     };
   });
+
+  // Al subir o bajar el dia, la pantalla lo sigue para que las flechas queden a mano.
+  let head: HTMLElement;
+  async function shift(d: -1 | 1) {
+    moveDay(day, d);
+    await tick();
+    head.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
 
   async function removeDay() {
     if (
@@ -123,7 +133,7 @@
   onclickcapture={click}
   oncontextmenu={(e) => e.preventDefault()}
 >
-  <header class="row">
+  <header class="row" bind:this={head}>
     {#if editing}
       <input
         class="dname grow"
@@ -142,6 +152,8 @@
       <button class="dname grow ellipsis" onclick={() => (editing = true)}>{day.name}</button>
     {/if}
     {#if armed}
+      <button class="btn sm arrow pop-in" aria-label="Move {day.name} up" disabled={first} onclick={() => shift(-1)}><ArrowUp size={16} /></button>
+      <button class="btn sm arrow pop-in" aria-label="Move {day.name} down" disabled={last} onclick={() => shift(1)}><ArrowDown size={16} /></button>
       <button class="btn sm trash pop-in" aria-label="Delete {day.name}" onclick={removeDay}><Trash2 size={16} /></button>
     {:else if logged}
       <button class="btn sm logged" onclick={removeLog}><Check size={14} strokeWidth={3} /> Logged</button>
@@ -305,7 +317,7 @@
     border-radius: 0;
     border-bottom: 1px solid var(--line-strong);
   }
-  /* Mantener apretado: el dia tiembla un poco y el tacho reemplaza a Log. */
+  /* Mantener apretado: el dia tiembla un poco y las flechas y el tacho reemplazan a Log. */
   .armed header {
     animation: wiggle 0.3s ease;
   }
@@ -317,11 +329,20 @@
       transform: translateX(3px);
     }
   }
+  .arrow {
+    width: 40px;
+    height: 36px;
+    padding: 0;
+  }
+  .arrow:disabled {
+    opacity: 0.35;
+  }
   .trash {
     color: #fff;
     background: var(--danger);
     border-color: transparent;
     width: 44px;
+    height: 36px;
     padding: 0;
   }
   .logged {

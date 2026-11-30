@@ -9,6 +9,7 @@
   import WorkoutView from "./views/WorkoutView.svelte";
   import Body from "./views/Body.svelte";
   import Settings from "./views/Settings.svelte";
+  import Routines from "./views/Routines.svelte";
   import Stopwatch from "./views/Stopwatch.svelte";
   import Toasts from "./components/Toasts.svelte";
   import Confirm from "./components/Confirm.svelte";
@@ -54,6 +55,7 @@
         {:else if v.name === "exercises"}<Exercises />
         {:else if v.name === "body"}<Body />
         {:else if v.name === "settings"}<Settings />
+        {:else if v.name === "routines"}<Routines />
         {:else if v.name === "exercise"}<ExerciseView id={v.id} />
         {:else if v.name === "workout"}<WorkoutView id={v.id} />
         {/if}

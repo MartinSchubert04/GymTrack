@@ -138,6 +138,8 @@ export interface Data {
   exercises: Exercise[];
   workouts: Workout[];
   routines: Routine[];
+  /** La rutina (programa) que se ve en Home: sus dias son los que tienen este `program`. */
+  program: string;
   body: BodyEntry[];
   settings: Settings;
 }

@@ -7,6 +7,7 @@ export type Tab = "home" | "stopwatch" | "history" | "exercises" | "body";
 export type View =
   | { name: Tab }
   | { name: "settings" }
+  | { name: "routines" }
   | { name: "exercise"; id: string }
   | { name: "workout"; id: string };
 
