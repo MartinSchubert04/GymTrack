@@ -21,7 +21,8 @@ charts and rep records. Installable, works offline, and the data stays on the de
 - **Not done today:** the strikethrough button crosses an exercise out, and it stays out of
   today's log.
 - **Stopwatch:** its own tab, second in the bar. Start, pause, reset (at the bottom, under the
-  thumb); it keeps counting with the app closed.
+  thumb); it keeps counting with the app closed. In the APK it's also a notification with the
+  time running and Pause / Resume, Restart and Cancel, like the phone's clock.
 - **Records:** estimated 1RM (Epley or Brzycki), heaviest set and rep records, in History and on
   each workout.
 - **Charts per exercise:** estimated 1RM, top set, volume or reps, over 1M / 3M / 6M / 1Y / All,

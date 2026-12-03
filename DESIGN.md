@@ -82,7 +82,9 @@ Numbers in columns use `tabular-nums` (`.num`); big standalone numbers keep prop
 
 Phone: content up to 880 px wide with 16 px gutters, a bottom tab bar (Home, Stopwatch, History,
 Exercises, Body). With the stopwatch running, its tab gets a dot. The stopwatch is only the time
-(76 px), Start / Pause and Reset. Sub-pages (exercise, saved workout, settings) stack on top with
+(76 px), Start / Pause and Reset. In the APK, while it has time it's also a notification like the
+phone's clock: the time large and running, "Running" or "Paused", and Pause / Resume, Restart (back
+to zero and counting) and Cancel (back to zero, the notification goes). Sub-pages (exercise, saved workout, settings) stack on top with
 a Back arrow and the phone's Back button.
 
 **Back always undoes one step.** Each open thing takes a place in the history (`nav.layer`), and

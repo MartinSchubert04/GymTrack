@@ -5,6 +5,8 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Instalar las versiones nuevas que baja Updater.kt. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- La notificacion del cronometro (Stopwatch.kt). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- AndroidTV support -->
     <uses-feature android:name="android.software.leanback" android:required="false" />
@@ -31,6 +33,8 @@
 
         <!-- Respuesta del instalador de actualizaciones (Updater.kt). -->
         <receiver android:name=".InstallResult" android:exported="false" />
+        <!-- Los botones de la notificacion del cronometro (Stopwatch.kt). -->
+        <receiver android:name=".StopwatchAction" android:exported="false" />
 
         <provider
           android:name="androidx.core.content.FileProvider"

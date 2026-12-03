@@ -8,6 +8,7 @@ WebView, plus two plugins for what the WebView lacks. Same approach as Haze's mo
 | Save the backup or the CSV | `<a download>` | `plugin-dialog` (Android's "save as") + `plugin-fs` |
 | Import a file | `<input type="file">` | `plugin-dialog` (Android's file picker, no type filter) + `plugin-fs` |
 | Updates | — | `Updater.kt` (in `gen/android`, exposed to the WebView as `window.GymTrackUpdater`): reads `latest-android.json` from the latest Release, downloads the APK, checks its sha256 and installs it with `PackageInstaller` (`REQUEST_INSTALL_PACKAGES`). `src/lib/updater.svelte.ts` drives it, like Haze: on start it checks quietly and downloads a new version on its own (a toast says when it is ready); Update in the ⚙ menu on Home checks, follows the download in one toast and installs |
+| Stopwatch notification | — | `Stopwatch.kt` (`window.GymTrackStopwatch`): while the stopwatch has time, a notification with the time running (a `Chronometer` Android keeps counting) and Pause / Resume, Restart and Cancel, handled by a receiver even with the app closed. The state (`since`, `acc`) is kept in SharedPreferences: `src/lib/stopwatch.svelte.ts` sends every change (`sync`), adopts the native state on start and on return, and gets the buttons tapped with the app open through `window.__gtStopwatch`. Asks for `POST_NOTIFICATIONS` (Android 13+) the first time it starts |
 | Offline | Service worker | Not needed: the files are inside the APK (the service worker isn't registered) |
 | Storage | The browser's IndexedDB | The WebView's IndexedDB, inside the app's data: clearing Chrome doesn't touch it |
 
@@ -24,8 +25,10 @@ src-tauri/
   icons/, app-icon.png   generated with `npx tauri icon src-tauri/app-icon.png`
   gen/android/           the Android Studio project (committed, like Haze). Edited by hand:
                          app/build.gradle.kts (release signing), AndroidManifest.xml (VIBRATE,
-                         USE_EXACT_ALARM, adjustResize), MainActivity.kt (edge to edge, light bar
-                         icons), res/mipmap-* and ic_launcher_background (black adaptive icon),
+                         POST_NOTIFICATIONS, adjustResize, receivers), MainActivity.kt (edge to
+                         edge, light bar icons, JS bridges), Updater.kt, Stopwatch.kt (stopwatch
+                         notification), res/layout/notification_stopwatch.xml,
+                         res/drawable/ic_stopwatch.xml, res/mipmap-* and ic_launcher_background (black adaptive icon),
                          values*/themes.xml (dark window and splash)
 ```
 

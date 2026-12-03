@@ -1,6 +1,7 @@
 // Lo que cambia entre el navegador y el APK (Tauri). El WebView de Android no descarga
 // archivos ni abre el selector de archivos web: ahi se usan los plugins de Tauri. En el
-// navegador todo sigue como antes. Los plugins se cargan solo dentro del APK.
+// navegador todo sigue como antes. Los plugins se cargan solo dentro del APK. Tambien el puente
+// con la notificacion del cronometro (Stopwatch.kt), que en el navegador no existe.
 
 export const isApp = () => typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
@@ -52,4 +53,43 @@ export async function pickFile(exts: string[]): Promise<{ name: string; text: st
     input.oncancel = () => resolve(null);
     input.click();
   });
+}
+
+/** El estado del cronometro: cuando arranco la tanda actual (o null en pausa) y lo acumulado. */
+export interface WatchState {
+  since: number | null;
+  acc: number;
+}
+
+interface WatchBridge {
+  state(): string;
+  sync(json: string): void;
+}
+
+declare global {
+  interface Window {
+    GymTrackStopwatch?: WatchBridge;
+    __gtStopwatch?: (s: WatchState) => void;
+  }
+}
+
+const watchBridge = () => (isApp() ? window.GymTrackStopwatch : undefined);
+
+/**
+ * El cronometro en el APK vive tambien en una notificacion (Stopwatch.kt) que lo cambia con la
+ * app cerrada: lo guardado ahi manda. null en el navegador o si el APK todavia no tiene nada.
+ */
+export function nativeWatch(): WatchState | null {
+  const raw = watchBridge()?.state();
+  return raw ? (JSON.parse(raw) as WatchState) : null;
+}
+
+/** Manda el estado a la notificacion (la muestra, la actualiza o la saca). */
+export function syncWatch(s: WatchState) {
+  watchBridge()?.sync(JSON.stringify(s));
+}
+
+/** Lo que se toca en la notificacion con la app abierta. */
+export function onWatchChange(fn: (s: WatchState) => void) {
+  if (watchBridge()) window.__gtStopwatch = fn;
 }
