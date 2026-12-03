@@ -5,28 +5,33 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.app.Service
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+import android.util.Log
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import org.json.JSONObject
 import java.lang.ref.WeakReference
-import java.time.Duration
-import java.time.Instant
 
 /**
  * El cronometro como notificacion, como el reloj de Samsung: en "tiempo real" (Live Update), con
- * el tiempo corriendo (lo cuenta Android, sin que la app este abierta) y botones a la vista para
- * pausar o seguir, volver a cero y seguir contando, o cancelarlo. La notificacion esta mientras
- * el cronometro tenga tiempo (andando o en pausa) y se va al cancelarlo o al hacer Reset.
+ * el tiempo grande y abajo Running o Paused, y botones a la vista para pausar o seguir, volver
+ * a cero y seguir contando, o cancelarlo. La notificacion esta mientras el cronometro tenga
+ * tiempo (andando o en pausa) y se va al cancelarlo o al hacer Reset.
  *
  * Android solo promueve a "tiempo real" las notificaciones con plantilla estandar (sin vista
- * propia), siempre en curso y con titulo. El tiempo va por segundos: ninguna API publica deja
- * que una app muestre centesimas corriendo en una notificacion.
+ * propia), siempre en curso y con titulo. El reloj que Android cuenta solo va chiquito arriba,
+ * asi que el tiempo va en el titulo y lo actualiza StopwatchService cada segundo mientras anda.
+ * Por segundos: ninguna API publica deja que una app muestre centesimas corriendo.
  *
  * El estado ({since, acc}, igual que src/lib/stopwatch.svelte.ts) se guarda aca, en
  * SharedPreferences, porque los botones de la notificacion lo cambian con la app cerrada. El
@@ -36,7 +41,7 @@ import java.time.Instant
 internal object Stopwatch {
   private const val PREFS = "stopwatch"
   private const val CHANNEL = "stopwatch"
-  private const val ID = 1
+  const val ID = 1
   const val TOGGLE = "app.gymtrack.stopwatch.TOGGLE"
   const val RESTART = "app.gymtrack.stopwatch.RESTART"
   const val CANCEL = "app.gymtrack.stopwatch.CANCEL"
@@ -59,24 +64,50 @@ internal object Stopwatch {
     e.apply()
   }
 
+  private fun since(s: JSONObject?) = s?.takeIf { !it.isNull("since") }?.getLong("since")
+
+  private fun acc(s: JSONObject?) = s?.optLong("acc", 0) ?: 0
+
   fun canNotify(ctx: Context) =
     Build.VERSION.SDK_INT < 33 || ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
-  /** Muestra, actualiza o saca la notificacion segun el estado guardado. */
+  /**
+   * Muestra, actualiza o saca la notificacion segun el estado guardado. Andando, la lleva
+   * StopwatchService (que cambia el tiempo cada segundo); en pausa queda quieta, sin servicio.
+   */
   fun show(ctx: Context) {
     val nm = ctx.getSystemService(NotificationManager::class.java)
     val s = read(ctx)
-    val since = s?.optLong("since", -1)?.takeIf { !s.isNull("since") }
-    val acc = s?.optLong("acc", 0) ?: 0
+    val since = since(s)
+    val acc = acc(s)
+    StopwatchService.current?.takeIf { since == null }?.detach()
     if (since == null && acc == 0L) {
       nm.cancel(ID)
       return
     }
     if (!canNotify(ctx)) return
+    if (since != null) {
+      try {
+        val i = Intent(ctx, StopwatchService::class.java)
+        if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i) else ctx.startService(i)
+        return
+      } catch (e: Exception) {
+        // Android no deja arrancar el servicio desde segundo plano: el reloj chico de Android.
+        Log.w("gymtrack", "cronometro sin servicio: ${e.message}")
+      }
+    }
+    nm.notify(ID, build(ctx, since, acc, ticking = false))
+  }
+
+  /**
+   * La notificacion. ticking: el servicio va a cambiar el titulo cada segundo; si no, andando
+   * usa el reloj que Android cuenta solo (chico, arriba).
+   */
+  fun build(ctx: Context, since: Long?, acc: Long, ticking: Boolean): Notification {
     // Importancia normal pero sin sonido ni vibracion: con la baja Android la manda a
-    // "Silenciosas", plegada, y los botones no se ven sin desplegarla.
+    // "Silenciosas", plegada, y no la promueve a "tiempo real".
     if (Build.VERSION.SDK_INT >= 26) {
-      nm.createNotificationChannel(
+      ctx.getSystemService(NotificationManager::class.java).createNotificationChannel(
         NotificationChannel(CHANNEL, "Stopwatch", NotificationManager.IMPORTANCE_DEFAULT).apply {
           setSound(null, null)
           enableVibration(false)
@@ -95,7 +126,6 @@ internal object Stopwatch {
     @Suppress("DEPRECATION")
     val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(ctx, CHANNEL) else Notification.Builder(ctx)
     b.setSmallIcon(R.drawable.ic_stopwatch)
-      .setContentTitle("Stopwatch")
       .setContentIntent(open)
       .setOngoing(true)
       .setOnlyAlertOnce(true)
@@ -105,19 +135,16 @@ internal object Stopwatch {
       .addAction(action(ctx, TOGGLE, if (running) "Pause" else "Resume"))
       .addAction(action(ctx, RESTART, "Restart"))
       .addAction(action(ctx, CANCEL, "Cancel"))
-    if (Build.VERSION.SDK_INT >= 37) {
-      // Android 17: el tiempo grande, como metrica (corre sola o queda quieta en pausa).
-      val time = if (running) Notification.Metric.TimeDifference.forStopwatch(Instant.ofEpochMilli(now - elapsed), Notification.Metric.TimeDifference.FORMAT_CHRONOMETER)
-      else Notification.Metric.TimeDifference.forPausedStopwatch(Duration.ofMillis(elapsed), Notification.Metric.TimeDifference.FORMAT_CHRONOMETER)
-      b.setStyle(Notification.MetricStyle().addMetric(Notification.Metric(time, if (running) "Running" else "Paused")))
-        .setShowWhen(false)
-    } else if (running) {
-      // Antes: el cronometro de la notificacion, que cuenta desde "when".
-      b.setContentText("Running").setUsesChronometer(true).setWhen(now - elapsed).setShowWhen(true)
+    if (running && !ticking) {
+      b.setContentTitle("Stopwatch").setContentText("Running")
+        .setUsesChronometer(true).setWhen(now - elapsed).setShowWhen(true)
     } else {
-      b.setContentText("Paused at ${clock(elapsed)}").setShowWhen(false)
+      val time = clock(elapsed)
+      b.setContentTitle(time).setContentText(if (running) "Running" else "Paused").setShowWhen(false)
+      // El texto de la pastilla de la barra de estado en "tiempo real" (Android 16+).
+      if (Build.VERSION.SDK_INT >= 36) b.setShortCriticalText(time)
     }
-    nm.notify(ID, b.build())
+    return b.build()
   }
 
   /** 00:31 o 1:02:05, como el cronometro de Android. */
@@ -136,8 +163,8 @@ internal object Stopwatch {
   fun act(ctx: Context, what: String) {
     val s = read(ctx)
     val now = System.currentTimeMillis()
-    var since = s?.takeIf { !it.isNull("since") }?.getLong("since")
-    var acc = s?.optLong("acc", 0) ?: 0
+    var since = since(s)
+    var acc = acc(s)
     when (what) {
       TOGGLE -> if (since != null) {
         acc += now - since
@@ -157,6 +184,70 @@ internal object Stopwatch {
     show(ctx)
     val state = read(ctx).toString()
     webView?.get()?.evaluateJavascript("window.__gtStopwatch && window.__gtStopwatch($state)", null)
+  }
+
+  /** Para el servicio: el estado actual, para que arme la notificacion. */
+  fun current(ctx: Context): Pair<Long?, Long> = read(ctx).let { since(it) to acc(it) }
+}
+
+/**
+ * Mientras el cronometro anda, cambia el tiempo de la notificacion al pasar cada segundo. Es
+ * un servicio en primer plano para que Android no cierre la app; con la pantalla apagada el
+ * telefono duerme y no actualiza, y al prenderla sigue con el tiempo correcto.
+ */
+class StopwatchService : Service() {
+  private val handler = Handler(Looper.getMainLooper())
+  private val tick = Runnable { update() }
+  private var started = false
+
+  override fun onBind(intent: Intent?): IBinder? = null
+
+  override fun onCreate() {
+    super.onCreate()
+    current = this
+  }
+
+  override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+    val (since, acc) = Stopwatch.current(this)
+    val n = Stopwatch.build(this, since, acc, ticking = since != null)
+    if (Build.VERSION.SDK_INT >= 34) startForeground(Stopwatch.ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+    else startForeground(Stopwatch.ID, n)
+    started = true
+    if (since == null) detach() else schedule(acc + System.currentTimeMillis() - since)
+    return START_NOT_STICKY
+  }
+
+  private fun update() {
+    val (since, acc) = Stopwatch.current(this)
+    if (since == null) return detach()
+    getSystemService(NotificationManager::class.java).notify(Stopwatch.ID, Stopwatch.build(this, since, acc, ticking = true))
+    schedule(acc + System.currentTimeMillis() - since)
+  }
+
+  /** El proximo cambio, justo al pasar el segundo. */
+  private fun schedule(elapsed: Long) {
+    handler.removeCallbacks(tick)
+    handler.postDelayed(tick, 1000 - elapsed % 1000 + 5)
+  }
+
+  /** En pausa o cancelado: se va el servicio y la notificacion queda (o la saca Stopwatch). */
+  fun detach() {
+    // Todavia no arranco: onStartCommand vera la pausa y lo hara entonces.
+    if (!started) return
+    handler.removeCallbacks(tick)
+    if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_DETACH)
+    else @Suppress("DEPRECATION") stopForeground(false)
+    stopSelf()
+  }
+
+  override fun onDestroy() {
+    handler.removeCallbacks(tick)
+    if (current === this) current = null
+    super.onDestroy()
+  }
+
+  companion object {
+    var current: StopwatchService? = null
   }
 }
 

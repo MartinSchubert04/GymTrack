@@ -9,6 +9,9 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Que Android la muestre en "tiempo real" (Live Update, Android 16+). -->
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+    <!-- StopwatchService: cambia el tiempo de la notificacion cada segundo mientras anda. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
     <!-- AndroidTV support -->
     <uses-feature android:name="android.software.leanback" android:required="false" />
@@ -37,6 +40,14 @@
         <receiver android:name=".InstallResult" android:exported="false" />
         <!-- Los botones de la notificacion del cronometro (Stopwatch.kt). -->
         <receiver android:name=".StopwatchAction" android:exported="false" />
+        <service
+            android:name=".StopwatchService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Stopwatch shown in a notification, updated every second while it runs" />
+        </service>
 
         <provider
           android:name="androidx.core.content.FileProvider"
