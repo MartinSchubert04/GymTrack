@@ -10,18 +10,23 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
-import android.os.SystemClock
+import android.os.Bundle
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
-import android.widget.RemoteViews
 import org.json.JSONObject
 import java.lang.ref.WeakReference
+import java.time.Duration
+import java.time.Instant
 
 /**
- * El cronometro como notificacion, como el reloj de Samsung: el tiempo grande corriendo (lo
- * cuenta Android con un Chronometer, sin que la app este abierta) y botones para pausar o
- * seguir, volver a cero y seguir contando, o cancelarlo. La notificacion esta mientras el
- * cronometro tenga tiempo (andando o en pausa) y se va al cancelarlo o al hacer Reset.
+ * El cronometro como notificacion, como el reloj de Samsung: en "tiempo real" (Live Update), con
+ * el tiempo corriendo (lo cuenta Android, sin que la app este abierta) y botones a la vista para
+ * pausar o seguir, volver a cero y seguir contando, o cancelarlo. La notificacion esta mientras
+ * el cronometro tenga tiempo (andando o en pausa) y se va al cancelarlo o al hacer Reset.
+ *
+ * Android solo promueve a "tiempo real" las notificaciones con plantilla estandar (sin vista
+ * propia), siempre en curso y con titulo. El tiempo va por segundos: ninguna API publica deja
+ * que una app muestre centesimas corriendo en una notificacion.
  *
  * El estado ({since, acc}, igual que src/lib/stopwatch.svelte.ts) se guarda aca, en
  * SharedPreferences, porque los botones de la notificacion lo cambian con la app cerrada. El
@@ -80,11 +85,8 @@ internal object Stopwatch {
       )
     }
     val running = since != null
-    val elapsed = acc + (if (since != null) System.currentTimeMillis() - since else 0)
-    val face = RemoteViews(ctx.packageName, R.layout.notification_stopwatch).apply {
-      setChronometer(R.id.time, SystemClock.elapsedRealtime() - elapsed, null, running)
-      setTextViewText(R.id.state, if (running) "Running" else "Paused")
-    }
+    val now = System.currentTimeMillis()
+    val elapsed = acc + (if (since != null) now - since else 0)
     val open = PendingIntent.getActivity(
       ctx, 0,
       Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
@@ -93,18 +95,35 @@ internal object Stopwatch {
     @Suppress("DEPRECATION")
     val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(ctx, CHANNEL) else Notification.Builder(ctx)
     b.setSmallIcon(R.drawable.ic_stopwatch)
-      .setStyle(Notification.DecoratedCustomViewStyle())
-      .setCustomContentView(face)
+      .setContentTitle("Stopwatch")
       .setContentIntent(open)
-      .setOngoing(running)
+      .setOngoing(true)
       .setOnlyAlertOnce(true)
-      .setShowWhen(false)
       .setCategory(Notification.CATEGORY_STOPWATCH)
       .setVisibility(Notification.VISIBILITY_PUBLIC)
+      .addExtras(Bundle().apply { putBoolean(Notification.EXTRA_REQUEST_PROMOTED_ONGOING, true) })
       .addAction(action(ctx, TOGGLE, if (running) "Pause" else "Resume"))
       .addAction(action(ctx, RESTART, "Restart"))
       .addAction(action(ctx, CANCEL, "Cancel"))
+    if (Build.VERSION.SDK_INT >= 37) {
+      // Android 17: el tiempo grande, como metrica (corre sola o queda quieta en pausa).
+      val time = if (running) Notification.Metric.TimeDifference.forStopwatch(Instant.ofEpochMilli(now - elapsed), Notification.Metric.TimeDifference.FORMAT_CHRONOMETER)
+      else Notification.Metric.TimeDifference.forPausedStopwatch(Duration.ofMillis(elapsed), Notification.Metric.TimeDifference.FORMAT_CHRONOMETER)
+      b.setStyle(Notification.MetricStyle().addMetric(Notification.Metric(time, if (running) "Running" else "Paused")))
+        .setShowWhen(false)
+    } else if (running) {
+      // Antes: el cronometro de la notificacion, que cuenta desde "when".
+      b.setContentText("Running").setUsesChronometer(true).setWhen(now - elapsed).setShowWhen(true)
+    } else {
+      b.setContentText("Paused at ${clock(elapsed)}").setShowWhen(false)
+    }
     nm.notify(ID, b.build())
+  }
+
+  /** 00:31 o 1:02:05, como el cronometro de Android. */
+  private fun clock(ms: Long): String {
+    val t = ms / 1000
+    return if (t >= 3600) "%d:%02d:%02d".format(t / 3600, t / 60 % 60, t % 60) else "%02d:%02d".format(t / 60, t % 60)
   }
 
   private fun action(ctx: Context, what: String, label: String): Notification.Action {
