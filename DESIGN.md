@@ -84,7 +84,8 @@ Phone: content up to 880 px wide with 16 px gutters, a bottom tab bar (Home, Sto
 Exercises, Body). With the stopwatch running, its tab gets a dot. The stopwatch is only the time
 (76 px), Start / Pause and Reset. In the APK, while it has time it's also a notification like the
 phone's clock, in the real-time section (Live Update) with the buttons in view: the time large
-as the title, running by the second, "Running" or "Paused" under it, and Pause / Resume, Restart (back to
+as the title (1.6×, where the system respects it), running by the second, "Paused" under it when
+paused, and Pause / Resume, Restart (back to
 zero and counting) and Cancel (back to zero, the notification goes). Only whole seconds: Android
 doesn't let an app show hundredths running in a notification. Sub-pages (exercise, saved workout, settings) stack on top with
 a Back arrow and the phone's Back button.

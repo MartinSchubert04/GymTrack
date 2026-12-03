@@ -16,6 +16,9 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.RelativeSizeSpan
 import android.util.Log
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
@@ -24,7 +27,7 @@ import java.lang.ref.WeakReference
 
 /**
  * El cronometro como notificacion, como el reloj de Samsung: en "tiempo real" (Live Update), con
- * el tiempo grande y abajo Running o Paused, y botones a la vista para pausar o seguir, volver
+ * el tiempo grande (abajo Paused si esta en pausa) y botones a la vista para pausar o seguir, volver
  * a cero y seguir contando, o cancelarlo. La notificacion esta mientras el cronometro tenga
  * tiempo (andando o en pausa) y se va al cancelarlo o al hacer Reset.
  *
@@ -136,11 +139,14 @@ internal object Stopwatch {
       .addAction(action(ctx, RESTART, "Restart"))
       .addAction(action(ctx, CANCEL, "Cancel"))
     if (running && !ticking) {
-      b.setContentTitle("Stopwatch").setContentText("Running")
+      b.setContentTitle("Stopwatch")
         .setUsesChronometer(true).setWhen(now - elapsed).setShowWhen(true)
     } else {
       val time = clock(elapsed)
-      b.setContentTitle(time).setContentText(if (running) "Running" else "Paused").setShowWhen(false)
+      // Mas grande que un titulo normal, si el sistema respeta el tamaño (algunos lo ignoran).
+      val big = SpannableString(time).apply { setSpan(RelativeSizeSpan(1.6f), 0, time.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
+      b.setContentTitle(big).setShowWhen(false)
+      if (!running) b.setContentText("Paused")
       // El texto de la pastilla de la barra de estado en "tiempo real" (Android 16+).
       if (Build.VERSION.SDK_INT >= 36) b.setShortCriticalText(time)
     }
