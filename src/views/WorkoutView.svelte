@@ -4,7 +4,7 @@
   import { ArrowLeft, Pencil, Check, Trophy, BookmarkPlus, Trash2 } from "@lucide/svelte";
   import Logger from "../components/Logger.svelte";
   import { app } from "../lib/store.svelte";
-  import { fw, routineFrom, unit } from "../lib/actions.svelte";
+  import { exUnit, fw, routineFrom, unit } from "../lib/actions.svelte";
   import { cardioLine, compact, date, dayKey, dec1 } from "../lib/format";
   import { prEvents, summary } from "../lib/stats";
   import { nav } from "../lib/nav.svelte";
@@ -98,9 +98,10 @@
       <div class="section-title"><Trophy size={14} /> Records</div>
       <div class="card list">
         {#each prs as p}
+          {@const pu = exUnit(p.exerciseId)}
           <button class="tap" onclick={() => nav.push({ name: "exercise", id: p.exerciseId })}>
             <span class="grow">{app.exercise(p.exerciseId).name}</span>
-            <span class="chip pr num">{p.weight ? `${fw(p.weight)} ${unit()} × ${p.reps}` : `${p.reps} reps`}</span>
+            <span class="chip pr num">{p.weight ? `${fw(p.weight, pu)} ${pu} × ${p.reps}` : `${p.reps} reps`}</span>
           </button>
         {/each}
       </div>
@@ -110,6 +111,7 @@
     <div class="stack">
       {#each wk.entries as e, i (e.id)}
         {@const ex = app.exercise(e.exerciseId)}
+        {@const eu = exUnit(ex.id)}
         <div class="card ex stagger" style="--i: {i}">
           <button class="exname" onclick={() => nav.push({ name: "exercise", id: ex.id })}>
             {ex.name}
@@ -122,7 +124,7 @@
                 <tr class:warm={s.kind === "warmup"}>
                   <td class="k">{kindLabel(s.kind, e.sets.slice(0, k + 1).filter((x) => x.kind !== "warmup").length)}</td>
                   <td class="num">
-                    {s.min ? cardioLine([s], unit()) : s.weight ? `${fw(s.weight)} ${unit()} × ${s.reps}` : `${s.reps} reps`}
+                    {s.min ? cardioLine([s], eu) : s.weight ? `${fw(s.weight, eu)} ${eu} × ${s.reps}` : `${s.reps} reps`}
                   </td>
                 </tr>
               {/each}

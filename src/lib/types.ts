@@ -55,6 +55,8 @@ export interface Exercise {
   custom?: boolean;
   /** Ejercicios ocultos no aparecen en el selector (los de la biblioteca no se borran). */
   hidden?: boolean;
+  /** Unidad propia para anotar y ver este ejercicio (sin ella, la de Settings). Se guarda igual en kg. */
+  unit?: Unit;
 }
 
 /** warmup no cuenta para records ni volumen. */

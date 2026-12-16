@@ -61,7 +61,8 @@ Home screen".
 Everything lives in IndexedDB on the phone (the app's own storage in the APK, the browser's in the
 web version), saved a moment after each change, and
 the app asks the browser for persistent storage so it isn't cleared when space runs low. Weights
-are stored in kg; switching to lb only changes the display. Charts and records are computed from
+are stored in kg; switching to lb (in Settings, or for one exercise in its edit sheet) only
+changes the display. Charts and records are computed from
 the sets, not stored.
 
 Uninstalling the app (or clearing the browser's data, for the web version) deletes it: export a

@@ -2,21 +2,25 @@
   // Los sets de un ejercicio como se anotan a mano: una columna por set, reps arriba y peso
   // abajo ("15 8 10 / 25 30 30 kg"). Cada set tiene su peso y sus reps. + suma un set igual al
   // ultimo y − saca el ultimo. Se usa en la rutina de Home y al editar el historial. En un
-  // ejercicio de cardio las filas son minutos y velocidad ("30 / 10 km/h").
+  // ejercicio de cardio las filas son minutos y velocidad ("30 / 10 km/h"). Los numeros van en
+  // la unidad del ejercicio (la suya o la de Settings).
   import { Minus, Plus } from "@lucide/svelte";
-  import { fsp, fwIn, speedU, toKg, toKmh, unit } from "../lib/actions.svelte";
+  import { fsp, fwIn, speedU, toKg, toKmh } from "../lib/actions.svelte";
   import { parseNum } from "../lib/format";
-  import type { PlanSet } from "../lib/types";
+  import type { PlanSet, Unit } from "../lib/types";
 
   let {
     sets,
     cardio = false,
+    u,
     add,
     onchange,
   }: {
     sets: PlanSet[];
     /** Minutos y velocidad en vez de reps y peso. */
     cardio?: boolean;
+    /** La unidad en que se anota (exUnit del ejercicio). */
+    u: Unit;
     /** Agrega un set (el que llama sabe de que tipo). */
     add: () => void;
     /** Despues de cambiar un numero o la cantidad de sets. */
@@ -30,10 +34,10 @@
     const v = parseNum(raw);
     const s = sets[i];
     if (v == null) s[field] = null;
-    else if (field === "weight") s.weight = toKg(Math.max(0, v));
+    else if (field === "weight") s.weight = toKg(Math.max(0, v), u);
     else if (field === "reps") s.reps = Math.max(0, Math.round(v));
     else if (field === "min") s.min = Math.max(0, round1(v));
-    else s.speed = toKmh(Math.max(0, v));
+    else s.speed = toKmh(Math.max(0, v), u);
     onchange?.();
   }
 
@@ -42,11 +46,11 @@
     cardio
       ? [
           { field: "min", label: "Min", mode: "decimal", show: (s) => String(s.min ?? "") },
-          { field: "speed", label: speedU(), mode: "decimal", show: (s) => fsp(s.speed) },
+          { field: "speed", label: speedU(u), mode: "decimal", show: (s) => fsp(s.speed, u) },
         ]
       : [
           { field: "reps", label: "Reps", mode: "numeric", show: (s) => String(s.reps ?? "") },
-          { field: "weight", label: unit(), mode: "decimal", show: (s) => fwIn(s.weight) },
+          { field: "weight", label: u, mode: "decimal", show: (s) => fwIn(s.weight, u) },
         ],
   );
 </script>

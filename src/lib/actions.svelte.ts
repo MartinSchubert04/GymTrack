@@ -1,24 +1,27 @@
 // Acciones sobre los datos que usan varias vistas: unidades, sets y ejercicios nuevos, y
-// pasar de un entrenamiento del historial a la rutina.
+// pasar de un entrenamiento del historial a la rutina. Los helpers de unidades usan la de
+// Settings, o la que se les pase (la de un ejercicio, con exUnit).
 import { dec1, distUnit, fromSpeed, fromUnit, speedUnit, toSpeed, toUnit, w, wInput } from "./format";
 import { isCardio } from "./library";
 import { app, uid } from "./store.svelte";
 import { cardioSets, previous, working } from "./stats";
-import type { Entry, PlanSet, Routine, WorkSet, Workout } from "./types";
+import type { Entry, PlanSet, Routine, Unit, WorkSet, Workout } from "./types";
 
 export const unit = () => app.data.settings.unit;
+/** La unidad de un ejercicio: la suya si tiene, si no la de Settings. */
+export const exUnit = (exerciseId: string): Unit => app.exercise(exerciseId).unit ?? unit();
 /** Peso en la unidad elegida, como texto. */
-export const fw = (kg: number | null | undefined) => w(kg, unit());
-export const fwIn = (kg: number | null | undefined) => wInput(kg, unit());
+export const fw = (kg: number | null | undefined, u = unit()) => w(kg, u);
+export const fwIn = (kg: number | null | undefined, u = unit()) => wInput(kg, u);
 /** Valores calculados (1RM estimado, promedios): un decimal como mucho. */
-export const f1 = (kg: number) => String(+toUnit(kg, unit()).toFixed(1));
-export const toKg = (v: number) => fromUnit(v, unit());
+export const f1 = (kg: number, u = unit()) => String(+toUnit(kg, u).toFixed(1));
+export const toKg = (v: number, u = unit()) => fromUnit(v, u);
 /** Velocidad (guardada en km/h) y distancia (km) en la unidad elegida. */
-export const speedU = () => speedUnit(unit());
-export const distU = () => distUnit(unit());
-export const fsp = (kmh: number | null | undefined) => (kmh == null ? "" : dec1(toSpeed(kmh, unit())));
-export const fdist = (km: number) => dec1(toSpeed(km, unit()));
-export const toKmh = (v: number) => fromSpeed(v, unit());
+export const speedU = (u = unit()) => speedUnit(u);
+export const distU = (u = unit()) => distUnit(u);
+export const fsp = (kmh: number | null | undefined, u = unit()) => (kmh == null ? "" : dec1(toSpeed(kmh, u)));
+export const fdist = (km: number, u = unit()) => dec1(toSpeed(km, u));
+export const toKmh = (v: number, u = unit()) => fromSpeed(v, u);
 
 /** Un set del historial. Todo lo que se anota se da por hecho. */
 export const newSet = (p: Partial<WorkSet> = {}): WorkSet => ({

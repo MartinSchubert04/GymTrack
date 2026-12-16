@@ -1,12 +1,16 @@
 <script lang="ts">
   // Crear o editar un ejercicio: nombre, musculo principal, secundarios, equipo y patron de
   // movimiento (el patron es lo que usa la recomendacion de variantes). Con Cardio como musculo
-  // no hay patron ni secundarios: se anota en minutos y velocidad.
+  // no hay patron ni secundarios: se anota en minutos y velocidad. La unidad es opcional: un
+  // ejercicio puede anotarse en lb (o mph) aunque Settings diga kg, o al reves; lo guardado sigue
+  // en kg.
+  import Seg from "./Seg.svelte";
   import Sheet from "./Sheet.svelte";
   import { app, uid } from "../lib/store.svelte";
   import { EQUIPMENT, MUSCLES, PATTERNS, STRENGTH_MUSCLES } from "../lib/library";
   import { ask, toast } from "../lib/ui.svelte";
-  import type { Equipment, Exercise, Muscle, Pattern } from "../lib/types";
+  import { speedU, unit } from "../lib/actions.svelte";
+  import type { Equipment, Exercise, Muscle, Pattern, Unit } from "../lib/types";
 
   let {
     exercise,
@@ -25,6 +29,8 @@
   let equipment = $state<Equipment>(exercise?.equipment ?? "barbell");
   // svelte-ignore state_referenced_locally
   let chosen = $state<Pattern>(exercise?.pattern ?? "other");
+  // svelte-ignore state_referenced_locally
+  let own = $state<Unit | "default">(exercise?.unit ?? "default");
 
   const usedIn = $derived(
     exercise ? app.data.workouts.filter((w) => w.entries.some((e) => e.exerciseId === exercise.id)).length : 0,
@@ -36,13 +42,16 @@
     const cardio = muscle === "cardio";
     const sec = cardio ? [] : secondary.filter((m) => m !== muscle);
     const pattern: Pattern = cardio ? "cardio" : chosen === "cardio" ? "other" : chosen;
+    const u = own === "default" ? undefined : own;
     if (exercise) {
       const ex = app.data.exercises.find((e) => e.id === exercise.id)!;
       Object.assign(ex, { name: n, muscle, secondary: sec, equipment, pattern });
+      if (u) ex.unit = u;
+      else delete ex.unit;
       toast("Exercise saved", "ok");
       onsaved?.(ex);
     } else {
-      const ex: Exercise = { id: `c-${uid()}`, name: n, muscle, secondary: sec, equipment, pattern, custom: true };
+      const ex: Exercise = { id: `c-${uid()}`, name: n, muscle, secondary: sec, equipment, pattern, custom: true, ...(u && { unit: u }) };
       app.data.exercises.push(ex);
       toast(`${n} created`, "ok");
       onsaved?.(ex);
@@ -116,6 +125,24 @@
         <span class="hint">They count as half a set in weekly volume.</span>
       </div>
     {/if}
+    <div class="field">
+      {muscle === "cardio" ? "Speed in" : "Weight in"}
+      <Seg
+        bind:value={own}
+        options={muscle === "cardio"
+          ? [
+              { value: "default", label: `Default (${speedU()})` },
+              { value: "kg", label: "km/h" },
+              { value: "lb", label: "mph" },
+            ]
+          : [
+              { value: "default", label: `Default (${unit()})` },
+              { value: "kg", label: "kg" },
+              { value: "lb", label: "lb" },
+            ]}
+      />
+      <span class="hint">Only for this exercise. Default follows Settings. What you logged stays the same, just shown in the new unit.</span>
+    </div>
   </div>
   {#snippet footer()}
     {#if exercise}

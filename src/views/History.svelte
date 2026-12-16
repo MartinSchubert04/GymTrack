@@ -5,7 +5,7 @@
   import { Dumbbell, Trophy, Search } from "@lucide/svelte";
   import Overview from "../components/Overview.svelte";
   import { app } from "../lib/store.svelte";
-  import { fw, unit } from "../lib/actions.svelte";
+  import { exUnit, fw, unit } from "../lib/actions.svelte";
   import { cardioLine, compact, dec1, monthYear, relDay, setsLine } from "../lib/format";
   import { cardioSets, prEvents, summary, working } from "../lib/stats";
   import { nav } from "../lib/nav.svelte";
@@ -79,8 +79,8 @@
               {@const cs = cardioSets(e)}
               <li>
                 <span class="grow ellipsis">{app.exercise(e.exerciseId).name}</span>
-                {#if ws.length}<span class="faint num sets">{setsLine(ws, unit())}</span>
-                {:else if cs.length}<span class="faint num sets">{cardioLine(cs, unit())}</span>{/if}
+                {#if ws.length}<span class="faint num sets">{setsLine(ws, exUnit(e.exerciseId))}</span>
+                {:else if cs.length}<span class="faint num sets">{cardioLine(cs, exUnit(e.exerciseId))}</span>{/if}
               </li>
             {/each}
             {#if w.entries.length > 5}<li class="faint">+{w.entries.length - 5} more</li>{/if}

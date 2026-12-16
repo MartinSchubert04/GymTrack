@@ -5,7 +5,7 @@
   import Spark from "../components/Spark.svelte";
   import ExerciseForm from "../components/ExerciseForm.svelte";
   import { app } from "../lib/store.svelte";
-  import { f1, unit } from "../lib/actions.svelte";
+  import { exUnit, f1 } from "../lib/actions.svelte";
   import { dec1, relDay } from "../lib/format";
   import { MUSCLES, isCardio, muscleLabel } from "../lib/library";
   import { cardioSessions, sessions } from "../lib/stats";
@@ -43,8 +43,8 @@
           n: s.length,
           last: s.at(-1)!.start,
           spark: s.slice(-10).map((x) => x.e1rm || x.maxReps),
-          best: best ? f1(best) : String(Math.max(...s.map((x) => x.maxReps))),
-          unit: best ? unit() : "reps",
+          best: best ? f1(best, exUnit(id)) : String(Math.max(...s.map((x) => x.maxReps))),
+          unit: best ? exUnit(id) : "reps",
         });
       }
     }

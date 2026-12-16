@@ -14,6 +14,7 @@
   import SetGrid from "./SetGrid.svelte";
   import Sheet from "./Sheet.svelte";
   import { app } from "../lib/store.svelte";
+  import { exUnit } from "../lib/actions.svelte";
   import { isCardio } from "../lib/library";
   import { tick } from "svelte";
   import { dayKey, relDay } from "../lib/format";
@@ -188,6 +189,7 @@
         <SetGrid
           sets={it.sets}
           cardio={isCardio(app.exercise(it.exerciseId))}
+          u={exUnit(it.exerciseId)}
           add={() => it.sets.push({ ...(it.sets.at(-1) ?? { weight: null, reps: null }) })}
           onchange={() => logDay(day)}
         />

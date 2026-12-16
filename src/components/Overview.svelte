@@ -5,7 +5,7 @@
   import { ChevronRight, Sparkles, Trophy } from "@lucide/svelte";
   import Heatmap from "./Heatmap.svelte";
   import { app } from "../lib/store.svelte";
-  import { fw, unit } from "../lib/actions.svelte";
+  import { exUnit, fw } from "../lib/actions.svelte";
   import { relDay, weekStart } from "../lib/format";
   import { STRENGTH_MUSCLES } from "../lib/library";
   import { forMuscle, muscleSets, prEvents, setsByDay } from "../lib/stats";
@@ -87,12 +87,13 @@
   <div class="section-title"><Trophy size={14} /> Recent records</div>
   <div class="card list">
     {#each prs as p}
+      {@const pu = exUnit(p.exerciseId)}
       <button class="tap" onclick={() => nav.push({ name: "exercise", id: p.exerciseId })}>
         <div class="grow">
           <div class="pname">{app.exercise(p.exerciseId).name}</div>
           <div class="faint small">{relDay(p.start)}</div>
         </div>
-        <span class="chip pr num">{p.weight ? `${fw(p.weight)} ${unit()} × ${p.reps}` : `${p.reps} reps`}</span>
+        <span class="chip pr num">{p.weight ? `${fw(p.weight, pu)} ${pu} × ${p.reps}` : `${p.reps} reps`}</span>
       </button>
     {/each}
   </div>

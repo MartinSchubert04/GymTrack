@@ -7,7 +7,7 @@
   import Seg from "../components/Seg.svelte";
   import ExerciseForm from "../components/ExerciseForm.svelte";
   import { app } from "../lib/store.svelte";
-  import { distU, f1, fdist, fsp, fw, speedU, unit } from "../lib/actions.svelte";
+  import { distU, exUnit, f1, fdist, fsp, fw, speedU } from "../lib/actions.svelte";
   import { cardioLine, compact, date, dec1, relDay, toSpeed, toUnit } from "../lib/format";
   import { EQUIPMENT, PATTERNS, isCardio, muscleLabel } from "../lib/library";
   import { cardioSessions, repMaxes, sessions, similar, weightFor } from "../lib/stats";
@@ -36,7 +36,7 @@
   const since = $derived(range === "all" ? 0 : Date.now() - DAYS[range] * DAY);
   const shown = $derived(all.filter((s) => s.start >= since));
 
-  const u = $derived(unit());
+  const u = $derived(exUnit(id));
   const value = (s: (typeof all)[number], m: Metric) =>
     m === "e1rm" ? toUnit(s.e1rm, u) : m === "top" ? toUnit(s.topWeight, u) : m === "volume" ? toUnit(s.volume, u) : s.maxReps;
   const cardioValue = (s: (typeof runs)[number], m: Metric) =>
@@ -51,15 +51,15 @@
           y: value(s, metric),
           label:
             metric === "top"
-              ? `${fw(s.topWeight)} × ${s.topReps} · ${date(s.start)}`
+              ? `${fw(s.topWeight, u)} × ${s.topReps} · ${date(s.start)}`
               : metric === "e1rm"
-                ? `from ${fw(s.topWeight)} × ${s.topReps} · ${date(s.start)}`
+                ? `from ${fw(s.topWeight, u)} × ${s.topReps} · ${date(s.start)}`
                 : date(s.start),
         })),
   );
   const fmt = (v: number) => (metric === "volume" ? compact(v) : dec1(v));
   const metricUnit = $derived(
-    metric === "reps" ? "reps" : metric === "min" ? "min" : metric === "dist" ? distU() : metric === "speed" ? speedU() : u,
+    metric === "reps" ? "reps" : metric === "min" ? "min" : metric === "dist" ? distU(u) : metric === "speed" ? speedU(u) : u,
   );
 
   // Mejores marcas de cardio: la sesion mas larga, la de mas distancia y la mas rapida.
@@ -175,24 +175,24 @@
         {#if fastest.speed}
           <div class="stat card">
             <div class="label">Farthest</div>
-            <div class="value">{fdist(farthest.km)}<small>{distU()}</small></div>
+            <div class="value">{fdist(farthest.km, u)}<small>{distU(u)}</small></div>
             <div class="delta">{relDay(farthest.start)}</div>
           </div>
           <div class="stat card">
             <div class="label">Top speed</div>
-            <div class="value">{fsp(fastest.speed)}<small>{speedU()}</small></div>
+            <div class="value">{fsp(fastest.speed, u)}<small>{speedU(u)}</small></div>
             <div class="delta">{relDay(fastest.start)}</div>
           </div>
         {/if}
       {:else if !bodyweight && best && heaviest}
         <div class="stat card">
           <div class="label">Best est. 1RM</div>
-          <div class="value">{f1(best.e1rm)}<small>{u}</small></div>
+          <div class="value">{f1(best.e1rm, u)}<small>{u}</small></div>
           <div class="delta">{relDay(best.start)}</div>
         </div>
         <div class="stat card">
           <div class="label">Heaviest set</div>
-          <div class="value">{fw(heaviest.topWeight)}<small>× {heaviest.topReps}</small></div>
+          <div class="value">{fw(heaviest.topWeight, u)}<small>× {heaviest.topReps}</small></div>
           <div class="delta">{relDay(heaviest.start)}</div>
         </div>
       {:else}
@@ -219,8 +219,8 @@
             {#each maxes as m}
               <tr>
                 <td class="num">{m.reps}RM</td>
-                <td class="num">{m.weight ? `${fw(m.weight)} ${u}` : "–"}</td>
-                <td class="num faint">{fw(Math.round(weightFor(bestE1, m.reps, f) * 2) / 2)} {u}</td>
+                <td class="num">{m.weight ? `${fw(m.weight, u)} ${u}` : "–"}</td>
+                <td class="num faint">{fw(Math.round(weightFor(bestE1, m.reps, f) * 2) / 2, u)} {u}</td>
               </tr>
             {/each}
           </tbody>
@@ -271,12 +271,12 @@
           <div class="grow">
             <div class="row">
               <b class="grow">{date(s.start)}</b>
-              {#if !bodyweight}<span class="faint num small">1RM {f1(s.e1rm)}</span>{/if}
+              {#if !bodyweight}<span class="faint num small">1RM {f1(s.e1rm, u)}</span>{/if}
             </div>
             <div class="sets num">
               {#each s.sets as set}
                 <span class="set" class:top={set.weight === s.topWeight && set.reps === s.topReps}
-                  >{set.weight ? `${fw(set.weight)}×${set.reps}` : `${set.reps}`}</span
+                  >{set.weight ? `${fw(set.weight, u)}×${set.reps}` : `${set.reps}`}</span
                 >
               {/each}
             </div>
@@ -297,7 +297,7 @@
           <div class="grow">
             <div class="row">
               <b class="grow">{date(s.start)}</b>
-              {#if s.km}<span class="faint num small">{fdist(s.km)} {distU()}</span>{/if}
+              {#if s.km}<span class="faint num small">{fdist(s.km, u)} {distU(u)}</span>{/if}
             </div>
             <div class="sets num">
               {#each s.sets as set}<span class="set">{cardioLine([set], u)}</span>{/each}
