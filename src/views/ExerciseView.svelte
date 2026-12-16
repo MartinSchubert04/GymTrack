@@ -1,15 +1,16 @@
 <script lang="ts">
   // Un ejercicio: grafico de progreso (1RM estimado, set mas pesado, volumen o reps),
-  // marcas por repeticiones, ejercicios parecidos y cada sesion.
+  // marcas por repeticiones, ejercicios parecidos y cada sesion. Si es cardio, el grafico es
+  // de minutos, distancia o velocidad, con sus mejores marcas.
   import { ArrowLeft, Pencil, Sparkles, ChevronRight, Trophy } from "@lucide/svelte";
   import LineChart from "../components/LineChart.svelte";
   import Seg from "../components/Seg.svelte";
   import ExerciseForm from "../components/ExerciseForm.svelte";
   import { app } from "../lib/store.svelte";
-  import { f1, fw, unit } from "../lib/actions.svelte";
-  import { compact, date, relDay, toUnit } from "../lib/format";
-  import { EQUIPMENT, PATTERNS, muscleLabel } from "../lib/library";
-  import { e1rm, repMaxes, sessions, similar, weightFor } from "../lib/stats";
+  import { distU, f1, fdist, fsp, fw, speedU, unit } from "../lib/actions.svelte";
+  import { cardioLine, compact, date, dec1, relDay, toSpeed, toUnit } from "../lib/format";
+  import { EQUIPMENT, PATTERNS, isCardio, muscleLabel } from "../lib/library";
+  import { cardioSessions, repMaxes, sessions, similar, weightFor } from "../lib/stats";
   import { nav } from "../lib/nav.svelte";
 
   let { id }: { id: string } = $props();
@@ -18,11 +19,16 @@
   const f = $derived(app.data.settings.formula);
   const all = $derived(sessions(app.data.workouts, id, f));
   const bodyweight = $derived(all.length > 0 && all.every((s) => s.topWeight === 0));
+  const cardio = $derived(isCardio(ex));
+  const runs = $derived(cardio ? cardioSessions(app.data.workouts, id) : []);
+  const count = $derived(cardio ? runs.length : all.length);
 
-  type Metric = "e1rm" | "top" | "volume" | "reps";
+  type Metric = "e1rm" | "top" | "volume" | "reps" | "min" | "dist" | "speed";
+  const CARDIO: Metric[] = ["min", "dist", "speed"];
   let metric = $state<Metric>("e1rm");
   $effect(() => {
-    if (bodyweight && (metric === "e1rm" || metric === "top")) metric = "reps";
+    if (cardio !== CARDIO.includes(metric)) metric = cardio ? "min" : "e1rm";
+    else if (bodyweight && (metric === "e1rm" || metric === "top")) metric = "reps";
   });
   let range = $state<"1m" | "3m" | "6m" | "1y" | "all">("all");
   const DAY = 86_400_000;
@@ -33,20 +39,34 @@
   const u = $derived(unit());
   const value = (s: (typeof all)[number], m: Metric) =>
     m === "e1rm" ? toUnit(s.e1rm, u) : m === "top" ? toUnit(s.topWeight, u) : m === "volume" ? toUnit(s.volume, u) : s.maxReps;
+  const cardioValue = (s: (typeof runs)[number], m: Metric) =>
+    m === "dist" ? toSpeed(s.km, u) : m === "speed" ? toSpeed(s.speed, u) : s.minutes;
   const points = $derived(
-    shown.map((s) => ({
-      x: s.start,
-      y: value(s, metric),
-      label:
-        metric === "top"
-          ? `${fw(s.topWeight)} × ${s.topReps} · ${date(s.start)}`
-          : metric === "e1rm"
-            ? `from ${fw(s.topWeight)} × ${s.topReps} · ${date(s.start)}`
-            : date(s.start),
-    })),
+    cardio
+      ? runs
+          .filter((s) => s.start >= since)
+          .map((s) => ({ x: s.start, y: cardioValue(s, metric), label: `${cardioLine(s.sets, u)} · ${date(s.start)}` }))
+      : shown.map((s) => ({
+          x: s.start,
+          y: value(s, metric),
+          label:
+            metric === "top"
+              ? `${fw(s.topWeight)} × ${s.topReps} · ${date(s.start)}`
+              : metric === "e1rm"
+                ? `from ${fw(s.topWeight)} × ${s.topReps} · ${date(s.start)}`
+                : date(s.start),
+        })),
   );
-  const fmt = (v: number) => (metric === "volume" ? compact(v) : String(+v.toFixed(1)));
-  const metricUnit = $derived(metric === "reps" ? "reps" : u);
+  const fmt = (v: number) => (metric === "volume" ? compact(v) : dec1(v));
+  const metricUnit = $derived(
+    metric === "reps" ? "reps" : metric === "min" ? "min" : metric === "dist" ? distU() : metric === "speed" ? speedU() : u,
+  );
+
+  // Mejores marcas de cardio: la sesion mas larga, la de mas distancia y la mas rapida.
+  const top = (key: "minutes" | "km" | "speed") => runs.reduce((a, b) => (b[key] > a[key] ? b : a), runs[0]);
+  const longest = $derived(runs.length ? top("minutes") : null);
+  const farthest = $derived(runs.length ? top("km") : null);
+  const fastest = $derived(runs.length ? top("speed") : null);
 
   const change = $derived.by(() => {
     if (points.length < 2) return null;
@@ -69,6 +89,7 @@
   let editing = $state(false);
   let showAll = $state(false);
   const history = $derived([...all].reverse().slice(0, showAll ? undefined : 8));
+  const runHistory = $derived([...runs].reverse().slice(0, showAll ? undefined : 8));
 </script>
 
 <div class="page">
@@ -81,10 +102,10 @@
     <span class="chip accent">{muscleLabel(ex.muscle)}</span>
     {#each ex.secondary as m}<span class="chip">{muscleLabel(m)}</span>{/each}
     <span class="chip">{EQUIPMENT.find((e) => e.id === ex.equipment)?.label}</span>
-    <span class="chip">{PATTERNS.find((p) => p.id === ex.pattern)?.label}</span>
+    {#if !cardio}<span class="chip">{PATTERNS.find((p) => p.id === ex.pattern)?.label}</span>{/if}
   </div>
 
-  {#if !all.length}
+  {#if !count}
     <div class="empty card">
       <h3>No history yet</h3>
       <p>Log this exercise in a workout and its progress chart shows up here.</p>
@@ -94,7 +115,13 @@
       <div class="controls">
         <Seg
           bind:value={metric}
-          options={bodyweight
+          options={cardio
+            ? [
+                { value: "min", label: "Minutes" },
+                { value: "dist", label: "Distance" },
+                { value: "speed", label: "Speed" },
+              ]
+            : bodyweight
             ? [
                 { value: "reps", label: "Best reps" },
                 { value: "volume", label: "Volume" },
@@ -120,7 +147,7 @@
         {/if}
       </div>
       {#if points.length}
-        <LineChart {points} format={fmt} unit={metricUnit} zero={metric === "volume"} />
+        <LineChart {points} format={fmt} unit={metricUnit} zero={metric === "volume" || metric === "min" || metric === "dist"} />
       {:else}
         <div class="empty"><p>No sessions in this range.</p></div>
       {/if}
@@ -138,8 +165,26 @@
       </div>
     </div>
 
-    <div class="stats tiles">
-      {#if !bodyweight && best && heaviest}
+    <div class="stats tiles" class:four={cardio && !!fastest?.speed}>
+      {#if cardio && longest && farthest && fastest}
+        <div class="stat card">
+          <div class="label">Longest</div>
+          <div class="value">{dec1(longest.minutes)}<small>min</small></div>
+          <div class="delta">{relDay(longest.start)}</div>
+        </div>
+        {#if fastest.speed}
+          <div class="stat card">
+            <div class="label">Farthest</div>
+            <div class="value">{fdist(farthest.km)}<small>{distU()}</small></div>
+            <div class="delta">{relDay(farthest.start)}</div>
+          </div>
+          <div class="stat card">
+            <div class="label">Top speed</div>
+            <div class="value">{fsp(fastest.speed)}<small>{speedU()}</small></div>
+            <div class="delta">{relDay(fastest.start)}</div>
+          </div>
+        {/if}
+      {:else if !bodyweight && best && heaviest}
         <div class="stat card">
           <div class="label">Best est. 1RM</div>
           <div class="value">{f1(best.e1rm)}<small>{u}</small></div>
@@ -158,12 +203,12 @@
       {/if}
       <div class="stat card">
         <div class="label">Sessions</div>
-        <div class="value">{all.length}</div>
-        <div class="delta">last {relDay(all.at(-1)!.start)}</div>
+        <div class="value">{count}</div>
+        <div class="delta">last {relDay((cardio ? runs : all).at(-1)!.start)}</div>
       </div>
     </div>
 
-    {#if !bodyweight}
+    {#if !bodyweight && !cardio}
       <div class="section-title"><Trophy size={14} /> Rep records</div>
       <div class="card">
         <table class="list">
@@ -240,6 +285,28 @@
       {/each}
       {#if all.length > 8 && !showAll}
         <button class="tap more" onclick={() => (showAll = true)}>Show all {all.length} sessions</button>
+      {/if}
+    </div>
+  {/if}
+
+  {#if runs.length}
+    <div class="section-title">Sessions</div>
+    <div class="card list">
+      {#each runHistory as s (s.workoutId)}
+        <button class="tap sess" onclick={() => nav.push({ name: "workout", id: s.workoutId })}>
+          <div class="grow">
+            <div class="row">
+              <b class="grow">{date(s.start)}</b>
+              {#if s.km}<span class="faint num small">{fdist(s.km)} {distU()}</span>{/if}
+            </div>
+            <div class="sets num">
+              {#each s.sets as set}<span class="set">{cardioLine([set], u)}</span>{/each}
+            </div>
+          </div>
+        </button>
+      {/each}
+      {#if runs.length > 8 && !showAll}
+        <button class="tap more" onclick={() => (showAll = true)}>Show all {runs.length} sessions</button>
       {/if}
     </div>
   {/if}

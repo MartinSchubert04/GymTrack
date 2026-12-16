@@ -2,6 +2,15 @@
 import type { Unit } from "./types";
 
 export const LB = 2.2046226218;
+export const MI = 1.609344;
+
+/** Velocidad y distancia van con la unidad de peso: km/h y km con kg, mph y millas con lb. */
+export const speedUnit = (u: Unit) => (u === "lb" ? "mph" : "km/h");
+export const distUnit = (u: Unit) => (u === "lb" ? "mi" : "km");
+export const toSpeed = (kmh: number, u: Unit) => (u === "lb" ? kmh / MI : kmh);
+export const fromSpeed = (v: number, u: Unit) => (u === "lb" ? v * MI : v);
+/** Un decimal como mucho, sin ceros de mas (10, 7.5). */
+export const dec1 = (n: number) => String(+n.toFixed(1));
 
 export const toUnit = (kg: number, u: Unit) => (u === "lb" ? kg * LB : kg);
 export const fromUnit = (v: number, u: Unit) => (u === "lb" ? v / LB : v);
@@ -85,6 +94,19 @@ export function setsLine(sets: { weight: number | null; reps: number | null }[],
   const r = same(reps) ? `${sets.length}×${reps[0]}` : reps.join("·");
   if (kg.every((x) => x === "0")) return `${r} reps`;
   return `${r} · ${same(kg) ? kg[0] : kg.join("·")} ${u}`;
+}
+
+/**
+ * Sets de cardio en una linea: "30 min · 10 km/h", o "20·10 min · 8·12 km/h" si son varios
+ * distintos. Sin velocidad, solo los minutos.
+ */
+export function cardioLine(sets: { min?: number | null; speed?: number | null }[], u: Unit): string {
+  const same = (a: string[]) => a.every((x) => x === a[0]);
+  const min = sets.map((s) => dec1(s.min ?? 0));
+  const sp = sets.map((s) => (s.speed ? dec1(toSpeed(s.speed, u)) : "–"));
+  const m = `${same(min) ? (sets.length > 1 ? `${sets.length}×${min[0]}` : min[0]) : min.join("·")} min`;
+  if (sp.every((x) => x === "–")) return m;
+  return `${m} · ${same(sp) ? sp[0] : sp.join("·")} ${speedUnit(u)}`;
 }
 
 /** Cronometro: 1:05:09 o 4:09. */

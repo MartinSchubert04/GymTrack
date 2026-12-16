@@ -47,7 +47,7 @@ describe("toCsv", () => {
     });
     const rows = parseCsv(toCsv(d));
     expect(rows).toHaveLength(2);
-    expect(rows[1]).toEqual(["2026-11-02T10:00:00.000Z", "Push", "Bench Press", "1", "normal", "80", "8", "2", 'pausa, "lenta"']);
+    expect(rows[1]).toEqual(["2026-11-02T10:00:00.000Z", "Push", "Bench Press", "1", "normal", "80", "8", "2", 'pausa, "lenta"', "", ""]);
   });
 
   it("nombra la copia con la fecha", () => {
@@ -112,6 +112,21 @@ describe("importCsv", () => {
     expect(wk.end! - wk.start).toBe(70 * 60_000);
     expect(wk.entries.map((e) => e.sets.map((s) => s.kind))).toEqual([["normal", "drop"], ["failure"]]);
     expect(wk.entries[0].sets[0].weight).toBe(100);
+  });
+
+  it("el cardio de Hevy entra como minutos y velocidad", () => {
+    const csv = [
+      "title,start_time,end_time,description,exercise_title,superset_id,exercise_notes,set_index,set_type,weight_kg,reps,distance_km,duration_seconds,rpe",
+      'Cardio,"26 Nov 2024, 18:30","26 Nov 2024, 19:00",,Treadmill,,,0,normal,,,5,1800,',
+      'Cardio,"26 Nov 2024, 18:30","26 Nov 2024, 19:00",,Elliptical Trainer,,,0,normal,,,,600,',
+    ].join("\n");
+    const ex = lib();
+    const r = importCsv(csv, ex, "kg");
+    const [tread, ell] = r.workouts[0].entries;
+    expect(tread.exerciseId).toBe("treadmill");
+    expect(tread.sets[0]).toMatchObject({ min: 30, speed: 10, reps: null, weight: null });
+    expect(ell.sets[0]).toMatchObject({ min: 10, speed: null });
+    expect(ex.find((e) => e.id === ell.exerciseId)?.muscle).toBe("cardio");
   });
 
   it("rechaza archivos vacios o de otra app", () => {

@@ -1,58 +1,73 @@
 <script lang="ts">
   // Los sets de un ejercicio como se anotan a mano: una columna por set, reps arriba y peso
   // abajo ("15 8 10 / 25 30 30 kg"). Cada set tiene su peso y sus reps. + suma un set igual al
-  // ultimo y − saca el ultimo. Se usa en la rutina de Home y al editar el historial.
+  // ultimo y − saca el ultimo. Se usa en la rutina de Home y al editar el historial. En un
+  // ejercicio de cardio las filas son minutos y velocidad ("30 / 10 km/h").
   import { Minus, Plus } from "@lucide/svelte";
-  import { fwIn, toKg, unit } from "../lib/actions.svelte";
+  import { fsp, fwIn, speedU, toKg, toKmh, unit } from "../lib/actions.svelte";
   import { parseNum } from "../lib/format";
+  import type { PlanSet } from "../lib/types";
 
   let {
     sets,
+    cardio = false,
     add,
     onchange,
   }: {
-    sets: { weight: number | null; reps: number | null }[];
+    sets: PlanSet[];
+    /** Minutos y velocidad en vez de reps y peso. */
+    cardio?: boolean;
     /** Agrega un set (el que llama sabe de que tipo). */
     add: () => void;
     /** Despues de cambiar un numero o la cantidad de sets. */
     onchange?: () => void;
   } = $props();
 
-  function set(i: number, field: "weight" | "reps", raw: string) {
+  type Field = "weight" | "reps" | "min" | "speed";
+  const round1 = (v: number) => Math.round(v * 10) / 10;
+
+  function set(i: number, field: Field, raw: string) {
     const v = parseNum(raw);
-    if (field === "weight") sets[i].weight = v == null ? null : toKg(Math.max(0, v));
-    else sets[i].reps = v == null ? null : Math.max(0, Math.round(v));
+    const s = sets[i];
+    if (v == null) s[field] = null;
+    else if (field === "weight") s.weight = toKg(Math.max(0, v));
+    else if (field === "reps") s.reps = Math.max(0, Math.round(v));
+    else if (field === "min") s.min = Math.max(0, round1(v));
+    else s.speed = toKmh(Math.max(0, v));
     onchange?.();
   }
+
+  // Las dos filas: arriba lo que se cuenta (reps o minutos), abajo la carga (peso o velocidad).
+  const rows = $derived<{ field: Field; label: string; mode: "numeric" | "decimal"; show: (s: PlanSet) => string }[]>(
+    cardio
+      ? [
+          { field: "min", label: "Min", mode: "decimal", show: (s) => String(s.min ?? "") },
+          { field: "speed", label: speedU(), mode: "decimal", show: (s) => fsp(s.speed) },
+        ]
+      : [
+          { field: "reps", label: "Reps", mode: "numeric", show: (s) => String(s.reps ?? "") },
+          { field: "weight", label: unit(), mode: "decimal", show: (s) => fwIn(s.weight) },
+        ],
+  );
 </script>
 
 <div class="scroll">
-  <div class="grid" style="--n: {sets.length}">
-    <span class="lab">Reps</span>
-    <span class="lab">{unit()}</span>
+  <div class="grid" class:cardio style="--n: {sets.length}">
+    {#each rows as r}<span class="lab">{r.label}</span>{/each}
     {#each sets as s, i}
-      <input
-        class="num"
-        inputmode="numeric"
-        enterkeyhint="next"
-        autocomplete="off"
-        aria-label="Set {i + 1} reps"
-        placeholder="–"
-        value={s.reps ?? ""}
-        onchange={(e) => set(i, "reps", e.currentTarget.value)}
-        onfocus={(e) => e.currentTarget.select()}
-      />
-      <input
-        class="num"
-        inputmode="decimal"
-        enterkeyhint="next"
-        autocomplete="off"
-        aria-label="Set {i + 1} {unit()}"
-        placeholder="–"
-        value={fwIn(s.weight)}
-        onchange={(e) => set(i, "weight", e.currentTarget.value)}
-        onfocus={(e) => e.currentTarget.select()}
-      />
+      {#each rows as r}
+        <input
+          class="num"
+          inputmode={r.mode}
+          enterkeyhint="next"
+          autocomplete="off"
+          aria-label="Set {i + 1} {r.label}"
+          placeholder="–"
+          value={r.show(s)}
+          onchange={(e) => set(i, r.field, e.currentTarget.value)}
+          onfocus={(e) => e.currentTarget.select()}
+        />
+      {/each}
     {/each}
     <button
       class="icon-btn"
@@ -88,6 +103,10 @@
     gap: 5px 6px;
     align-items: center;
     width: max-content;
+  }
+  /* "km/h" no entra en 38 px. */
+  .grid.cardio {
+    grid-template-columns: 46px repeat(var(--n), 50px) 36px;
   }
   .lab {
     font-size: 11px;

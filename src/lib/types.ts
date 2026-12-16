@@ -1,4 +1,6 @@
-// Modelo de datos. Todo peso se guarda en kg; la unidad elegida solo cambia como se muestra.
+// Modelo de datos. Todo peso se guarda en kg y toda velocidad en km/h; la unidad elegida solo
+// cambia como se muestra. Los ejercicios de cardio (musculo "cardio") se anotan en minutos y
+// velocidad en vez de reps y peso.
 
 export type Muscle =
   | "chest"
@@ -11,7 +13,8 @@ export type Muscle =
   | "hamstrings"
   | "glutes"
   | "calves"
-  | "abs";
+  | "abs"
+  | "cardio";
 
 export type Equipment = "barbell" | "dumbbell" | "machine" | "cable" | "bodyweight" | "smith" | "other";
 
@@ -38,6 +41,7 @@ export type Pattern =
   | "calf-raise"
   | "core"
   | "wrist"
+  | "cardio"
   | "other";
 
 export interface Exercise {
@@ -63,6 +67,9 @@ export interface WorkSet {
   reps: number | null;
   rir: number | null;
   done: boolean;
+  /** Cardio: minutos y velocidad (km/h). En los de fuerza no estan. */
+  min?: number | null;
+  speed?: number | null;
 }
 
 export interface Entry {
@@ -88,6 +95,9 @@ export interface Workout {
 export interface PlanSet {
   weight: number | null;
   reps: number | null;
+  /** Cardio: minutos y velocidad (km/h). */
+  min?: number | null;
+  speed?: number | null;
 }
 
 export interface RoutineItem {

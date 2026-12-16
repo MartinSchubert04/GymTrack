@@ -7,8 +7,9 @@
   import PlateCalc from "./PlateCalc.svelte";
   import Sheet from "./Sheet.svelte";
   import { app } from "../lib/store.svelte";
+  import { isCardio } from "../lib/library";
   import { fw, newEntry, unit } from "../lib/actions.svelte";
-  import { compact } from "../lib/format";
+  import { compact, dec1 } from "../lib/format";
   import { summary } from "../lib/stats";
   import { nav } from "../lib/nav.svelte";
   import type { Workout } from "../lib/types";
@@ -48,6 +49,12 @@
     <span class="label">Sets</span>
     <b class="num">{sum.sets}</b>
   </div>
+  {#if sum.minutes}
+    <div>
+      <span class="label">Cardio</span>
+      <b class="num">{dec1(sum.minutes)} <small>min</small></b>
+    </div>
+  {/if}
 </div>
 
 <div class="entries">
@@ -81,13 +88,15 @@
           menu = null;
         }}><Repeat size={18} /> <span class="grow">Replace exercise</span><span class="faint">Variants first</span></button
       >
-      <button
-        class="tap"
-        onclick={() => {
-          plates = Math.max(0, ...menuEntry.sets.map((s) => s.weight ?? 0)) || null;
-          menu = null;
-        }}><Calculator size={18} /> <span class="grow">Plate calculator</span></button
-      >
+      {#if !isCardio(menuEx)}
+        <button
+          class="tap"
+          onclick={() => {
+            plates = Math.max(0, ...menuEntry.sets.map((s) => s.weight ?? 0)) || null;
+            menu = null;
+          }}><Calculator size={18} /> <span class="grow">Plate calculator</span></button
+        >
+      {/if}
       <button
         class="tap"
         onclick={() => {
@@ -117,8 +126,12 @@
     single
     similarTo={app.exercise(workout.entries[swapping].exerciseId)}
     onpick={(ids) => {
-      // Al cambiar de ejercicio los sets se conservan: suele ser la misma sesion anotada con otro nombre.
-      workout.entries[swapping!].exerciseId = ids[0];
+      // Al cambiar de ejercicio los sets se conservan: suele ser la misma sesion anotada con otro
+      // nombre. Entre fuerza y cardio no sirven (reps y peso contra minutos): arranca con los de
+      // la ultima vez.
+      const entry = workout.entries[swapping!];
+      if (isCardio(app.exercise(ids[0])) !== isCardio(app.exercise(entry.exerciseId))) entry.sets = newEntry(ids[0]).sets;
+      entry.exerciseId = ids[0];
       swapping = null;
     }}
     onclose={() => (swapping = null)}
@@ -132,7 +145,8 @@
 <style>
   .stats-row {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
     gap: 8px;
     margin-bottom: 14px;
   }

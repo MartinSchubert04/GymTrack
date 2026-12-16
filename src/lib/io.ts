@@ -1,6 +1,7 @@
 // Exportar e importar: copia completa en JSON, CSV plano, y CSV de Strong y Hevy para
-// traerse el historial de esas apps. Guardar el archivo lo hace native.ts (navegador o APK).
-import { fromUnit, dayKey } from "./format";
+// traerse el historial de esas apps (el cardio de esas apps, con tiempo y distancia, entra como
+// minutos y velocidad). Guardar el archivo lo hace native.ts (navegador o APK).
+import { fromSpeed, fromUnit, dayKey } from "./format";
 import { uid } from "./store.svelte";
 import type { Data, Equipment, Exercise, Muscle, Pattern, SetKind, Unit, Workout } from "./types";
 
@@ -8,7 +9,7 @@ export const backupName = (ext: string) => `gymtrack-${dayKey(Date.now())}.${ext
 
 export function toCsv(d: Data): string {
   const ex = new Map(d.exercises.map((e) => [e.id, e.name]));
-  const rows = [["date", "workout", "exercise", "set", "kind", "weight_kg", "reps", "rir", "note"]];
+  const rows = [["date", "workout", "exercise", "set", "kind", "weight_kg", "reps", "rir", "note", "minutes", "speed_kmh"]];
   for (const w of [...d.workouts].sort((a, b) => a.start - b.start))
     for (const e of w.entries)
       e.sets.forEach((s, i) => {
@@ -23,6 +24,8 @@ export function toCsv(d: Data): string {
           s.reps == null ? "" : String(s.reps),
           s.rir == null ? "" : String(s.rir),
           e.note,
+          s.min == null ? "" : String(s.min),
+          s.speed == null ? "" : String(s.speed),
         ]);
       });
   return rows.map((r) => r.map(cell).join(",")).join("\n");
@@ -78,6 +81,7 @@ const EQUIP_WORDS: Record<string, Equipment> = {
 };
 
 const GUESS: [RegExp, Muscle, Pattern][] = [
+  [/treadmill|running|\brun\b|walk(ing)?$|cycling|bike|elliptical|rowing machine|rower|stair|jump rope|cardio|hiit/i, "cardio", "cardio"],
   [/bench|chest press|push.?up/i, "chest", "horizontal-press"],
   [/fly|pec/i, "chest", "fly"],
   [/pull.?up|chin.?up|pulldown/i, "back", "vertical-pull"],
@@ -214,13 +218,20 @@ export function importCsv(text: string, exercises: Exercise[], unit: Unit): Impo
     }
     const weight = hevy ? num(g("weight_kg")) : num(g("weight"));
     const rpe = num(g(hevy ? "rpe" : "rpe"));
+    const reps = num(g("reps"));
+    // Cardio: sin reps y con tiempo. La distancia de Strong viene en la unidad de sus pesos.
+    const sec = num(g(hevy ? "duration_seconds" : "seconds"));
+    const dist = hevy ? num(g("distance_km")) : num(g("distance"));
+    const min = !reps && sec ? sec / 60 : null;
+    const distKm = dist == null ? null : hevy ? dist : fromSpeed(dist, unit);
     entry.sets.push({
       id: uid(),
       kind: kindOf(hevy ? g("set_type") : g("set order")),
       weight: weight == null ? null : hevy ? weight : fromUnit(weight, unit),
-      reps: num(g("reps")),
+      reps,
       rir: rpe == null ? null : Math.max(0, Math.round(10 - rpe)),
       done: true,
+      ...(min ? { min: Math.round(min * 10) / 10, speed: distKm ? Math.round((distKm / (min / 60)) * 10) / 10 : null } : {}),
     });
   }
   return {

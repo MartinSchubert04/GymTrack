@@ -1,6 +1,8 @@
-// Calculos sobre el historial: 1RM estimado, series por ejercicio, records, volumen semanal
-// y ejercicios parecidos.
+// Calculos sobre el historial: 1RM estimado, series por ejercicio, records, volumen semanal,
+// sesiones de cardio y ejercicios parecidos. Los sets de cardio no tienen reps, asi que no
+// entran en nada de fuerza (working los deja afuera).
 import { weekStart, dayKey } from "./format";
+import { isCardio } from "./library";
 import type { Entry, Exercise, Formula, Muscle, WorkSet, Workout } from "./types";
 
 export function e1rm(weight: number, reps: number, f: Formula = "epley"): number {
@@ -20,6 +22,43 @@ export function weightFor(oneRm: number, reps: number, f: Formula = "epley"): nu
 /** Sets que cuentan: hechos, no de calentamiento, con reps. */
 export const working = (e: Entry): WorkSet[] =>
   e.sets.filter((s) => s.done && s.kind !== "warmup" && (s.reps ?? 0) > 0);
+
+/** Sets de cardio que cuentan: hechos, con minutos. */
+export const cardioSets = (e: Entry): WorkSet[] => e.sets.filter((s) => s.done && (s.min ?? 0) > 0);
+
+/** Un set anotado: con reps (fuerza) o con minutos (cardio). */
+export const filled = (s: { reps: number | null; min?: number | null }) => (s.reps ?? 0) > 0 || (s.min ?? 0) > 0;
+
+/** Distancia de un set de cardio en km (minutos a esa velocidad). */
+export const km = (s: { min?: number | null; speed?: number | null }) => ((s.min ?? 0) / 60) * (s.speed ?? 0);
+
+export interface CardioSession {
+  workoutId: string;
+  start: number;
+  sets: WorkSet[];
+  minutes: number;
+  km: number;
+  /** La velocidad mas alta de la sesion (km/h). */
+  speed: number;
+}
+
+/** Una fila por entrenamiento con cardio de ese ejercicio, de la mas vieja a la mas nueva. */
+export function cardioSessions(workouts: Workout[], exerciseId: string): CardioSession[] {
+  const out: CardioSession[] = [];
+  for (const wk of workouts) {
+    const sets = wk.entries.filter((e) => e.exerciseId === exerciseId).flatMap(cardioSets);
+    if (!sets.length) continue;
+    out.push({
+      workoutId: wk.id,
+      start: wk.start,
+      sets,
+      minutes: sets.reduce((a, s) => a + (s.min ?? 0), 0),
+      km: sets.reduce((a, s) => a + km(s), 0),
+      speed: Math.max(...sets.map((s) => s.speed ?? 0)),
+    });
+  }
+  return out.sort((a, b) => a.start - b.start);
+}
 
 export interface Session {
   workoutId: string;
@@ -179,19 +218,24 @@ export interface WorkoutSummary {
   sets: number;
   volume: number;
   reps: number;
+  /** Minutos de cardio. */
+  minutes: number;
 }
 
 export function summary(wk: Workout): WorkoutSummary {
   let sets = 0,
     volume = 0,
-    reps = 0;
-  for (const e of wk.entries)
+    reps = 0,
+    minutes = 0;
+  for (const e of wk.entries) {
     for (const s of working(e)) {
       sets++;
       reps += s.reps ?? 0;
       volume += (s.weight ?? 0) * (s.reps ?? 0);
     }
-  return { sets, volume, reps };
+    for (const s of cardioSets(e)) minutes += s.min ?? 0;
+  }
+  return { sets, volume, reps, minutes };
 }
 
 /** Sets por musculo en la semana que empieza en `from` (secundarios cuentan 0.5). */
@@ -215,12 +259,13 @@ export function muscleSets(
   return m;
 }
 
-/** Sets por dia, para el mapa de calor. */
+/** Sets por dia, para el mapa de calor (cada set de cardio cuenta como uno). */
 export function setsByDay(workouts: Workout[]): Map<string, number> {
   const m = new Map<string, number>();
   for (const wk of workouts) {
     const k = dayKey(wk.start);
-    m.set(k, (m.get(k) ?? 0) + summary(wk).sets);
+    const n = summary(wk).sets + wk.entries.reduce((a, e) => a + cardioSets(e).length, 0);
+    m.set(k, (m.get(k) ?? 0) + n);
   }
   return m;
 }
@@ -262,12 +307,13 @@ const EQUIP_LABEL: Record<string, string> = {
  * - variant: mismo patron de movimiento (Bench Press → Dumbbell Bench Press, Machine Chest Press).
  * - same-muscles: otro movimiento con el mismo musculo principal (Bench Press → Cable Fly, Dips).
  * Los que ya se hicieron alguna vez suben un poco: es mas facil cambiar a algo conocido.
+ * El cardio solo recomienda cardio, y la fuerza solo fuerza.
  */
 export function similar(target: Exercise, all: Exercise[], used: Set<string> = new Set()): Similar[] {
   const out: Similar[] = [];
   const sec = new Set(target.secondary);
   for (const ex of all) {
-    if (ex.id === target.id || ex.hidden) continue;
+    if (ex.id === target.id || ex.hidden || isCardio(ex) !== isCardio(target)) continue;
     const samePattern = ex.pattern === target.pattern && ex.pattern !== "other";
     const sameMuscle = ex.muscle === target.muscle;
     if (!samePattern && !sameMuscle) continue;
@@ -280,7 +326,9 @@ export function similar(target: Exercise, all: Exercise[], used: Set<string> = n
     if (used.has(ex.id)) score += 0.75;
     const kind = samePattern ? "variant" : "same-muscles";
     const why =
-      kind === "variant"
+      isCardio(target)
+        ? "Another cardio option"
+        : kind === "variant"
         ? ex.equipment === target.equipment
           ? "Same movement, different angle or grip"
           : `Same movement with ${EQUIP_LABEL[ex.equipment]}`

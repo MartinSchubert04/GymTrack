@@ -5,7 +5,7 @@
   import Logger from "../components/Logger.svelte";
   import { app } from "../lib/store.svelte";
   import { fw, routineFrom, unit } from "../lib/actions.svelte";
-  import { compact, date, dayKey } from "../lib/format";
+  import { cardioLine, compact, date, dayKey, dec1 } from "../lib/format";
   import { prEvents, summary } from "../lib/stats";
   import { nav } from "../lib/nav.svelte";
   import { ask, toast } from "../lib/ui.svelte";
@@ -81,9 +81,16 @@
       {date(wk.start, { year: "numeric" })} · {new Date(wk.start).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
     </p>
 
-    <div class="stats">
-      <div class="stat card"><div class="label">Volume</div><div class="value">{compact(+fw(sum.volume))}<small>{unit()}</small></div></div>
-      <div class="stat card"><div class="label">Sets</div><div class="value">{sum.sets}</div></div>
+    <!-- Solo cardio: sin volumen ni sets (darian 0). -->
+    {@const strength = sum.sets > 0 || !sum.minutes}
+    <div class="stats" class:four={strength && sum.minutes > 0}>
+      {#if strength}
+        <div class="stat card"><div class="label">Volume</div><div class="value">{compact(+fw(sum.volume))}<small>{unit()}</small></div></div>
+        <div class="stat card"><div class="label">Sets</div><div class="value">{sum.sets}</div></div>
+      {/if}
+      {#if sum.minutes}
+        <div class="stat card"><div class="label">Cardio</div><div class="value">{dec1(sum.minutes)}<small>min</small></div></div>
+      {/if}
       <div class="stat card"><div class="label">Records</div><div class="value">{prs.length}</div></div>
     </div>
 
@@ -114,7 +121,9 @@
               {#each e.sets as s, k}
                 <tr class:warm={s.kind === "warmup"}>
                   <td class="k">{kindLabel(s.kind, e.sets.slice(0, k + 1).filter((x) => x.kind !== "warmup").length)}</td>
-                  <td class="num">{s.weight ? `${fw(s.weight)} ${unit()} × ${s.reps}` : `${s.reps} reps`}</td>
+                  <td class="num">
+                    {s.min ? cardioLine([s], unit()) : s.weight ? `${fw(s.weight)} ${unit()} × ${s.reps}` : `${s.reps} reps`}
+                  </td>
                 </tr>
               {/each}
             </tbody>

@@ -7,7 +7,7 @@
   import { app } from "../lib/store.svelte";
   import { fw, unit } from "../lib/actions.svelte";
   import { relDay, weekStart } from "../lib/format";
-  import { MUSCLES } from "../lib/library";
+  import { STRENGTH_MUSCLES } from "../lib/library";
   import { forMuscle, muscleSets, prEvents, setsByDay } from "../lib/stats";
   import { nav } from "../lib/nav.svelte";
 
@@ -28,7 +28,7 @@
   /** Musculos debajo del minimo la semana pasada (ya cerrada), con 2 ejercicios para sumar. */
   const behind = $derived.by(() => {
     const last = muscleSets(wks, (id) => app.exercise(id), thisWeek - 7 * DAY);
-    return MUSCLES.filter((m) => m.id !== "forearms" && (last.get(m.id) ?? 0) < s.volumeMin)
+    return STRENGTH_MUSCLES.filter((m) => m.id !== "forearms" && (last.get(m.id) ?? 0) < s.volumeMin)
       .map((m) => ({ m, sets: last.get(m.id) ?? 0, ex: forMuscle(m.id, app.data.exercises, used).slice(0, 2) }))
       .sort((a, b) => a.sets - b.sets)
       .slice(0, 3);
@@ -48,7 +48,7 @@
   </div>
 </div>
 <div class="card pad vol">
-  {#each MUSCLES as m}
+  {#each STRENGTH_MUSCLES as m}
     {@const v = vol.get(m.id) ?? 0}
     <div class="vrow">
       <span class="vname">{m.label}</span>

@@ -18,6 +18,10 @@ charts and rep records. Installable, works offline, and the data stays on the de
   did last time; change what was different. Changing a number logs the day in History for today,
   taking what's there as right; **Log** does it without changing anything. No start, finish or
   checks. Later changes the same day update that log; the next day it stays as it was.
+- **Cardio:** treadmill, running, bike, elliptical, rower and more are exercises like any other,
+  added to a day the same way. Their grid is minutes on top and speed below (`30 / 10 km/h`, mph
+  with lb); the chart shows minutes, distance or speed, with the longest, farthest and fastest
+  session. Cardio doesn't count toward sets, volume or records.
 - **Not done today:** the strikethrough button crosses an exercise out, and it stays out of
   today's log.
 - **Stopwatch:** its own tab, second in the bar. Start, pause, reset (at the bottom, under the

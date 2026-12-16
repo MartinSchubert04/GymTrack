@@ -1,12 +1,13 @@
 <script lang="ts">
   // Historial: el resumen (constancia, volumen por musculo, records) y los entrenamientos por
-  // mes, con volumen, sets, records y cada ejercicio en una linea como en una nota.
+  // mes, con volumen, sets, minutos de cardio, records y cada ejercicio en una linea como en
+  // una nota.
   import { Dumbbell, Trophy, Search } from "@lucide/svelte";
   import Overview from "../components/Overview.svelte";
   import { app } from "../lib/store.svelte";
   import { fw, unit } from "../lib/actions.svelte";
-  import { compact, monthYear, relDay, setsLine } from "../lib/format";
-  import { prEvents, summary, working } from "../lib/stats";
+  import { cardioLine, compact, dec1, monthYear, relDay, setsLine } from "../lib/format";
+  import { cardioSets, prEvents, summary, working } from "../lib/stats";
   import { nav } from "../lib/nav.svelte";
 
   let q = $state("");
@@ -65,16 +66,21 @@
             <span class="faint small">{relDay(w.start)}</span>
           </div>
           <div class="meta row">
-            <span><Dumbbell size={13} /> {compact(+fw(s.volume))} {unit()}</span>
-            <span>{s.sets} set{s.sets === 1 ? "" : "s"}</span>
+            {#if s.sets || !s.minutes}
+              <span><Dumbbell size={13} /> {compact(+fw(s.volume))} {unit()}</span>
+              <span>{s.sets} set{s.sets === 1 ? "" : "s"}</span>
+            {/if}
+            {#if s.minutes}<span>{dec1(s.minutes)} min</span>{/if}
             {#if prs}<span class="chip pr"><Trophy size={12} /> {prs}</span>{/if}
           </div>
           <ul>
             {#each w.entries.slice(0, 5) as e}
               {@const ws = working(e)}
+              {@const cs = cardioSets(e)}
               <li>
                 <span class="grow ellipsis">{app.exercise(e.exerciseId).name}</span>
-                {#if ws.length}<span class="faint num sets">{setsLine(ws, unit())}</span>{/if}
+                {#if ws.length}<span class="faint num sets">{setsLine(ws, unit())}</span>
+                {:else if cs.length}<span class="faint num sets">{cardioLine(cs, unit())}</span>{/if}
               </li>
             {/each}
             {#if w.entries.length > 5}<li class="faint">+{w.entries.length - 5} more</li>{/if}

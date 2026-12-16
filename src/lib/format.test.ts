@@ -1,6 +1,6 @@
 // Tests de format.ts: unidades, numeros, fechas y la linea de sets.
 import { describe, expect, it } from "vitest";
-import { clock, compact, dayKey, fromUnit, int, LB, parseNum, relDay, setsLine, startOfDay, toUnit, w, weekStart, wInput } from "./format";
+import { cardioLine, clock, compact, dayKey, fromUnit, int, LB, parseNum, relDay, setsLine, startOfDay, toUnit, w, weekStart, wInput } from "./format";
 
 describe("unidades", () => {
   it("convierte kg y lb ida y vuelta", () => {
@@ -95,5 +95,17 @@ describe("setsLine", () => {
 
   it("sin peso muestra solo las reps", () => {
     expect(setsLine([{ weight: null, reps: 10 }, { weight: 0, reps: 10 }], "kg")).toBe("2×10 reps");
+  });
+});
+
+describe("cardioLine", () => {
+  it("minutos y velocidad, en km/h o mph", () => {
+    expect(cardioLine([{ min: 30, speed: 10 }], "kg")).toBe("30 min · 10 km/h");
+    expect(cardioLine([{ min: 30, speed: 16.09344 }], "lb")).toBe("30 min · 10 mph");
+  });
+  it("varios sets iguales o distintos, y sin velocidad", () => {
+    expect(cardioLine([{ min: 10, speed: 8 }, { min: 10, speed: 8 }], "kg")).toBe("2×10 min · 8 km/h");
+    expect(cardioLine([{ min: 20, speed: 8 }, { min: 10.5, speed: null }], "kg")).toBe("20·10.5 min · 8·– km/h");
+    expect(cardioLine([{ min: 25, speed: null }], "kg")).toBe("25 min");
   });
 });

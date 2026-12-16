@@ -1,6 +1,6 @@
 <script lang="ts">
   // Un dia de la rutina en Home, que es tambien donde se anota lo que se hizo: cada ejercicio
-  // con sus sets (reps y peso de cada uno, lib/routines). Cambiar un numero anota el dia en el
+  // con sus sets (reps y peso de cada uno, o minutos y velocidad si es cardio; lib/routines). Cambiar un numero anota el dia en el
   // historial con fecha de hoy; Log lo anota sin tocar nada (si se repitio todo igual). El
   // boton tachado marca un ejercicio como no hecho hoy: no entra al historial. El ⋮ de cada
   // ejercicio tiene reemplazar (con las recomendaciones), discos, historial, mover y sacar.
@@ -14,6 +14,7 @@
   import SetGrid from "./SetGrid.svelte";
   import Sheet from "./Sheet.svelte";
   import { app } from "../lib/store.svelte";
+  import { isCardio } from "../lib/library";
   import { tick } from "svelte";
   import { dayKey, relDay } from "../lib/format";
   import { logDay, loggedToday, move, moveDay, newItem, relog, skipped, unlog } from "../lib/routines.svelte";
@@ -184,7 +185,12 @@
         <button class="icon-btn" aria-label="Exercise options" onclick={() => (menu = i)}><EllipsisVertical size={17} /></button>
       </div>
       <div class="sets">
-        <SetGrid sets={it.sets} add={() => it.sets.push({ ...(it.sets.at(-1) ?? { weight: null, reps: null }) })} onchange={() => logDay(day)} />
+        <SetGrid
+          sets={it.sets}
+          cardio={isCardio(app.exercise(it.exerciseId))}
+          add={() => it.sets.push({ ...(it.sets.at(-1) ?? { weight: null, reps: null }) })}
+          onchange={() => logDay(day)}
+        />
       </div>
     </div>
   {/each}
@@ -225,13 +231,15 @@
           menu = null;
         }}><Repeat size={18} /> <span class="grow">Replace exercise</span><span class="faint">Variants first</span></button
       >
-      <button
-        class="tap"
-        onclick={() => {
-          plates = Math.max(0, ...menuItem.sets.map((s) => s.weight ?? 0)) || null;
-          menu = null;
-        }}><Calculator size={18} /> <span class="grow">Plate calculator</span></button
-      >
+      {#if !isCardio(menuEx)}
+        <button
+          class="tap"
+          onclick={() => {
+            plates = Math.max(0, ...menuItem.sets.map((s) => s.weight ?? 0)) || null;
+            menu = null;
+          }}><Calculator size={18} /> <span class="grow">Plate calculator</span></button
+        >
+      {/if}
       <button
         class="tap"
         onclick={() => {

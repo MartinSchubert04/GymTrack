@@ -22,9 +22,9 @@
       .reduce(
         (a, w) => {
           const x = summary(w);
-          return { n: a.n + 1, sets: a.sets + x.sets, volume: a.volume + x.volume };
+          return { n: a.n + 1, sets: a.sets + x.sets, volume: a.volume + x.volume, minutes: a.minutes + x.minutes };
         },
-        { n: 0, sets: 0, volume: 0 },
+        { n: 0, sets: 0, volume: 0, minutes: 0 },
       ),
   );
   const streak = $derived(weekStreak(wks));
@@ -71,6 +71,7 @@
     <span><b class="num">{week.n}</b> workouts</span>
     <span><b class="num">{week.sets}</b> sets</span>
     <span><b class="num">{compact(+fw(week.volume) || 0)}</b> {unit()}</span>
+    {#if week.minutes}<span><b class="num">{Math.round(week.minutes)}</b> min cardio</span>{/if}
     <span class="streak"><Flame size={14} /> <b class="num">{streak}</b> wk</span>
     <span class="faint">this week</span>
   </div>

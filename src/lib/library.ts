@@ -1,5 +1,6 @@
 // Biblioteca de ejercicios inicial. Los ids son estables: los usan las rutinas, los
-// entrenamientos guardados y los importadores (que buscan por nombre).
+// entrenamientos guardados y los importadores (que buscan por nombre). Los de cardio tienen
+// "cardio" como musculo y como patron: se anotan en minutos y velocidad.
 import type { Equipment, Exercise, Muscle, Pattern } from "./types";
 
 export const MUSCLES: { id: Muscle; label: string }[] = [
@@ -14,7 +15,14 @@ export const MUSCLES: { id: Muscle; label: string }[] = [
   { id: "glutes", label: "Glutes" },
   { id: "calves", label: "Calves" },
   { id: "abs", label: "Abs" },
+  { id: "cardio", label: "Cardio" },
 ];
+
+/** Los musculos del volumen semanal (el cardio no suma sets). */
+export const STRENGTH_MUSCLES = MUSCLES.filter((m) => m.id !== "cardio");
+
+/** Cardio: se anota en minutos y velocidad, sin reps ni peso. */
+export const isCardio = (e: Exercise) => e.muscle === "cardio";
 
 export const muscleLabel = (m: Muscle) => MUSCLES.find((x) => x.id === m)?.label ?? m;
 
@@ -182,6 +190,16 @@ const ROWS: Row[] = [
   ["single-leg-calf-raise", "Single-Leg Calf Raise", "calves", "dumbbell", "calf-raise"],
   ["machine-crunch", "Machine Crunch", "abs", "machine", "core"],
   ["lying-leg-raise", "Lying Leg Raise", "abs", "bodyweight", "core"],
+  // Cardio
+  ["treadmill", "Treadmill", "cardio", "machine", "cardio"],
+  ["running", "Running", "cardio", "bodyweight", "cardio"],
+  ["walking", "Walking", "cardio", "bodyweight", "cardio"],
+  ["stationary-bike", "Stationary Bike", "cardio", "machine", "cardio"],
+  ["cycling", "Cycling", "cardio", "other", "cardio"],
+  ["elliptical", "Elliptical", "cardio", "machine", "cardio"],
+  ["rowing-machine", "Rowing Machine", "cardio", "machine", "cardio"],
+  ["stair-climber", "Stair Climber", "cardio", "machine", "cardio"],
+  ["jump-rope", "Jump Rope", "cardio", "other", "cardio"],
 ];
 
 export const LIBRARY: Exercise[] = ROWS.map(([id, name, muscle, equipment, pattern, secondary]) => ({
@@ -215,5 +233,6 @@ export const PATTERNS: { id: Pattern; label: string }[] = [
   { id: "calf-raise", label: "Calf raise" },
   { id: "core", label: "Core" },
   { id: "wrist", label: "Wrist" },
+  { id: "cardio", label: "Cardio" },
   { id: "other", label: "Other" },
 ];

@@ -1,8 +1,9 @@
 <script lang="ts">
   // Un ejercicio de un entrenamiento del historial, para corregirlo: nota y los sets en la
-  // misma grilla que la rutina de Home (reps y peso de cada set).
+  // misma grilla que la rutina de Home (reps y peso de cada set, o minutos y velocidad).
   import { EllipsisVertical, StickyNote } from "@lucide/svelte";
   import { app } from "../lib/store.svelte";
+  import { isCardio } from "../lib/library";
   import { newSet } from "../lib/actions.svelte";
   import EquipIcon from "./EquipIcon.svelte";
   import SetGrid from "./SetGrid.svelte";
@@ -36,7 +37,14 @@
     ></textarea>
   {/if}
 
-  <SetGrid sets={entry.sets} add={() => entry.sets.push(newSet({ weight: entry.sets.at(-1)?.weight ?? null, reps: entry.sets.at(-1)?.reps ?? null }))} />
+  <SetGrid
+    sets={entry.sets}
+    cardio={isCardio(ex)}
+    add={() => {
+      const last = entry.sets.at(-1);
+      entry.sets.push(newSet(isCardio(ex) ? { min: last?.min ?? null, speed: last?.speed ?? null } : { weight: last?.weight ?? null, reps: last?.reps ?? null }));
+    }}
+  />
 </section>
 
 <style>

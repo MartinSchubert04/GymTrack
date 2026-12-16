@@ -7,6 +7,7 @@
 import { app, uid } from "./store.svelte";
 import { dayKey } from "./format";
 import { lastSets, newSet } from "./actions.svelte";
+import { filled } from "./stats";
 import { toast } from "./ui.svelte";
 import type { Entry, Routine, RoutineItem, Workout } from "./types";
 
@@ -131,7 +132,7 @@ export const skipped = (it: RoutineItem) => it.skip === today();
 
 /**
  * Anota el dia en el historial con lo que tiene ahora: cada ejercicio no tachado, con los sets
- * que tienen reps. Si ya estaba anotado hoy, lo reemplaza (conserva las notas de cada
+ * que tienen reps (o minutos, si es cardio). Si ya estaba anotado hoy, lo reemplaza (conserva las notas de cada
  * ejercicio). Sin nada para anotar, saca el de hoy.
  */
 export function logDay(day: Routine) {
@@ -143,7 +144,9 @@ export function logDay(day: Routine) {
       id: uid(),
       exerciseId: it.exerciseId,
       note: notes.get(it.exerciseId) ?? "",
-      sets: it.sets.filter((s) => (s.reps ?? 0) > 0).map((s) => newSet({ weight: s.weight ?? 0, reps: s.reps })),
+      sets: it.sets
+        .filter(filled)
+        .map((s) => newSet((s.min ?? 0) > 0 ? { min: s.min, speed: s.speed ?? null } : { weight: s.weight ?? 0, reps: s.reps })),
     }))
     .filter((e) => e.sets.length);
   if (!entries.length) return unlog(day);

@@ -1,8 +1,11 @@
-// Tests de stats.ts: 1RM, sesiones, records, volumen semanal y ejercicios parecidos.
+// Tests de stats.ts: 1RM, sesiones, records, volumen semanal, cardio y ejercicios parecidos.
 import { describe, expect, it } from "vitest";
 import { LIBRARY } from "./library";
+import { dayKey } from "./format";
 import {
   bests,
+  cardioSessions,
+  filled,
   e1rm,
   forMuscle,
   muscleSets,
@@ -125,7 +128,7 @@ describe("historial", () => {
   });
 
   it("resume sets, volumen y reps", () => {
-    expect(summary(wks[1])).toEqual({ sets: 3, volume: 510, reps: 28 });
+    expect(summary(wks[1])).toEqual({ sets: 3, volume: 510, reps: 28, minutes: 0 });
   });
 
   it("cuenta sets por musculo (secundarios a la mitad) y por dia", () => {
@@ -173,5 +176,47 @@ describe("ejercicios parecidos", () => {
     const list = forMuscle("chest", LIBRARY, new Set(["cable-fly"]));
     expect(list[0].id).toBe("cable-fly");
     expect(list.every((e) => e.muscle === "chest")).toBe(true);
+  });
+});
+
+describe("cardio", () => {
+  const run = (min: number | null, speed: number | null, done = true): WorkSet => ({ ...set(null, null, "normal", done), min, speed });
+  const wks = [
+    workout(10 * DAY, [["treadmill", [run(30, 10), run(10, 12)]]]),
+    workout(3 * DAY, [
+      ["treadmill", [run(20, 9), run(5, 20, false)]],
+      ["bench-press", [set(80, 5)]],
+    ]),
+  ];
+
+  it("sesiones con minutos, distancia y la velocidad mas alta", () => {
+    const s = cardioSessions(wks, "treadmill");
+    expect(s.map((x) => x.minutes)).toEqual([20, 40]);
+    expect(s[1].km).toBeCloseTo(5 + 2, 10);
+    expect(s[1].speed).toBe(12);
+    expect(s[0].sets).toHaveLength(1);
+  });
+
+  it("no cuenta para fuerza pero si en el resumen y el mapa de calor", () => {
+    expect(working(wks[0].entries[0])).toEqual([]);
+    expect(summary(wks[1])).toMatchObject({ sets: 1, minutes: 20 });
+    expect(setsByDay(wks).get(dayKey(10 * DAY))).toBe(2);
+    expect(muscleSets(wks, (id) => LIBRARY.find((e) => e.id === id)!, 0, 20 * DAY).get("cardio")).toBeUndefined();
+    expect(prEvents(wks, "epley").every((p) => p.exerciseId === "bench-press")).toBe(true);
+  });
+
+  it("un set anotado tiene reps o minutos", () => {
+    expect(filled({ reps: 8, min: null })).toBe(true);
+    expect(filled({ reps: null, min: 12 })).toBe(true);
+    expect(filled({ reps: null })).toBe(false);
+  });
+
+  it("el cardio solo recomienda cardio", () => {
+    const tread = LIBRARY.find((e) => e.id === "treadmill")!;
+    const s = similar(tread, LIBRARY);
+    expect(s.length).toBeGreaterThan(3);
+    expect(s.every((x) => x.ex.muscle === "cardio")).toBe(true);
+    const bench = LIBRARY.find((e) => e.id === "bench-press")!;
+    expect(similar(bench, LIBRARY).some((x) => x.ex.muscle === "cardio")).toBe(false);
   });
 });

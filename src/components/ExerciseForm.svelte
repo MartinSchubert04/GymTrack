@@ -1,9 +1,10 @@
 <script lang="ts">
   // Crear o editar un ejercicio: nombre, musculo principal, secundarios, equipo y patron de
-  // movimiento (el patron es lo que usa la recomendacion de variantes).
+  // movimiento (el patron es lo que usa la recomendacion de variantes). Con Cardio como musculo
+  // no hay patron ni secundarios: se anota en minutos y velocidad.
   import Sheet from "./Sheet.svelte";
   import { app, uid } from "../lib/store.svelte";
-  import { EQUIPMENT, MUSCLES, PATTERNS } from "../lib/library";
+  import { EQUIPMENT, MUSCLES, PATTERNS, STRENGTH_MUSCLES } from "../lib/library";
   import { ask, toast } from "../lib/ui.svelte";
   import type { Equipment, Exercise, Muscle, Pattern } from "../lib/types";
 
@@ -23,7 +24,7 @@
   // svelte-ignore state_referenced_locally
   let equipment = $state<Equipment>(exercise?.equipment ?? "barbell");
   // svelte-ignore state_referenced_locally
-  let pattern = $state<Pattern>(exercise?.pattern ?? "other");
+  let chosen = $state<Pattern>(exercise?.pattern ?? "other");
 
   const usedIn = $derived(
     exercise ? app.data.workouts.filter((w) => w.entries.some((e) => e.exerciseId === exercise.id)).length : 0,
@@ -32,7 +33,9 @@
   function save() {
     const n = name.trim();
     if (!n) return;
-    const sec = secondary.filter((m) => m !== muscle);
+    const cardio = muscle === "cardio";
+    const sec = cardio ? [] : secondary.filter((m) => m !== muscle);
+    const pattern: Pattern = cardio ? "cardio" : chosen === "cardio" ? "other" : chosen;
     if (exercise) {
       const ex = app.data.exercises.find((e) => e.id === exercise.id)!;
       Object.assign(ex, { name: n, muscle, secondary: sec, equipment, pattern });
@@ -93,22 +96,26 @@
         </select>
       </label>
     </div>
-    <label class="field">
-      Movement pattern
-      <select bind:value={pattern}>
-        {#each PATTERNS as p}<option value={p.id}>{p.label}</option>{/each}
-      </select>
-      <span class="hint">Exercises with the same pattern are suggested as variants of each other.</span>
-    </label>
-    <div class="field">
-      Secondary muscles
-      <div class="wrap">
-        {#each MUSCLES.filter((m) => m.id !== muscle) as m}
-          <button class="chip" class:on={secondary.includes(m.id)} onclick={() => toggle(m.id)}>{m.label}</button>
-        {/each}
+    {#if muscle === "cardio"}
+      <div class="field"><span class="hint">Cardio is logged in minutes and speed instead of reps and weight.</span></div>
+    {:else}
+      <label class="field">
+        Movement pattern
+        <select bind:value={chosen}>
+          {#each PATTERNS.filter((p) => p.id !== "cardio") as p}<option value={p.id}>{p.label}</option>{/each}
+        </select>
+        <span class="hint">Exercises with the same pattern are suggested as variants of each other.</span>
+      </label>
+      <div class="field">
+        Secondary muscles
+        <div class="wrap">
+          {#each STRENGTH_MUSCLES.filter((m) => m.id !== muscle) as m}
+            <button class="chip" class:on={secondary.includes(m.id)} onclick={() => toggle(m.id)}>{m.label}</button>
+          {/each}
+        </div>
+        <span class="hint">They count as half a set in weekly volume.</span>
       </div>
-      <span class="hint">They count as half a set in weekly volume.</span>
-    </div>
+    {/if}
   </div>
   {#snippet footer()}
     {#if exercise}
